@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+#
+# Pins the Rust version for local builds and CI. rustup reads this file and
+# installs that version when it is missing. Bump it deliberately, in a commit
+# that says why.
+
+[toolchain]
+channel = "1.99.1"
