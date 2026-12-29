@@ -4,6 +4,8 @@
 //! The look the AE terminal tools share.
 
 pub mod a11y;
+pub mod fmt;
+pub mod mailbox;
 pub mod theme;
 
 #[cfg(feature = "tui")]
