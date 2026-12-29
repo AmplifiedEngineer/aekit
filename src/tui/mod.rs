@@ -4,6 +4,7 @@
 //! The ratatui widgets and helpers of the AE terminal tools.
 
 mod color;
+pub mod glyphs;
 
 pub use color::{PaletteExt, RgbExt};
 pub use ratatui;
