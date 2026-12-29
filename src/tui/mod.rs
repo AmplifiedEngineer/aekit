@@ -6,6 +6,8 @@
 pub mod charts;
 mod color;
 pub mod glyphs;
+#[cfg(feature = "images")]
+pub mod images;
 #[cfg(feature = "crossterm")]
 pub mod keys;
 #[cfg(feature = "markdown")]
