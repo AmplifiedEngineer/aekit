@@ -44,6 +44,10 @@ required-features = ["tui"]
 name = "charts"
 required-features = ["tui"]
 
+[[example]]
+name = "screenshots"
+required-features = ["markdown"]
+
 [lints.clippy]
 uninlined_format_args = "warn"
 manual_let_else = "warn"
