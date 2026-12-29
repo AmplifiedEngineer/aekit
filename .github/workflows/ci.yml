@@ -114,6 +114,34 @@ jobs:
       - name: cargo deny
         run: cargo deny check
 
+  features:
+    name: features
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-hack
+
+      # Every feature must build alone, and the neutral core must build with none.
+      - name: cargo hack
+        run: cargo hack --each-feature check --locked
+
+      - name: no default features
+        run: cargo check --locked --no-default-features
+
   zizmor:
     name: zizmor
     permissions:
@@ -125,7 +153,7 @@ jobs:
   pr-gate:
     name: pr-gate
     if: always()
-    needs: [changes, fmt, deny, zizmor, test]
+    needs: [changes, fmt, deny, zizmor, features, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -139,7 +167,7 @@ jobs:
   release-gate:
     name: ${{ github.ref == 'refs/heads/main' && 'release-gate' || 'release-gate (preview)' }}
     if: always()
-    needs: [changes, fmt, deny, zizmor, test]
+    needs: [changes, fmt, deny, zizmor, features, test]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
