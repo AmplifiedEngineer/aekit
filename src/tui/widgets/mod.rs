@@ -5,8 +5,10 @@
 
 mod hints;
 mod panel;
+mod progress;
 mod window;
 
 pub use hints::KeyHints;
 pub use panel::{dim, Panel};
+pub use progress::{Fill, Progress};
 pub use window::Window;
