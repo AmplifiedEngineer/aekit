@@ -1,9 +1,9 @@
-# ae-tui
+# aekit
 
 The look the AE terminal tools share: color roles, themes and the contrast checks that guard them.
 
 ```toml
-ae-tui = { git = "https://github.com/amplifiedengineer/ae-tui", tag = "v0.1.0" }
+aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.2.0" }
 ```
 
 `ratatui` types cross the crate boundary. Use the same `ratatui` version as this crate.

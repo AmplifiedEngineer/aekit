@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [package]
-name = "ae-tui"
-version = "0.1.0"
+name = "aekit"
+version = "0.2.0"
 edition = "2021"
 description = "Colors and themes shared by the AE terminal tools"
 license = "Apache-2.0"
-repository = "https://github.com/amplifiedengineer/ae-tui"
+repository = "https://github.com/AmplifiedEngineer/aekit"
 publish = false
 
 [dependencies]
