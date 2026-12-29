@@ -115,7 +115,7 @@ impl Panel {
 
     /// The block to render on `area`.
     pub fn block(&self, pal: &Palette, area: Rect) -> Block<'static> {
-        match self.look {
+        let block = match self.look {
             Look::Plain => self.plain(pal, area),
             Look::Quiet => boxed(fg(pal, pal.border), &self.title, fg(pal, pal.inactive))
                 .padding(Padding::horizontal(1)),
@@ -124,7 +124,8 @@ impl Panel {
                 boxed(edge, &self.title, edge.add_modifier(Modifier::BOLD))
                     .padding(Padding::horizontal(1))
             }
-        }
+        };
+        block.style(Style::default().bg(pal.color(pal.panel)))
     }
 
     fn plain(&self, pal: &Palette, area: Rect) -> Block<'static> {
@@ -380,6 +381,27 @@ mod tests {
         assert_eq!(buf[(3, 0)].fg, pal.color(pal.inactive));
         assert_eq!(buf[(0, 0)].fg, pal.color(pal.border));
         assert_eq!(inner, Rect::new(2, 1, 16, 1));
+    }
+
+    #[test]
+    fn given_the_light_theme_when_drawn_then_every_panel_stands_out_from_the_page() {
+        // Arrange
+        let pal = Theme::Light.palette(ColorDepth::True);
+        let area = Rect::new(0, 0, 20, 3);
+
+        for panel in [
+            Panel::new("Spend"),
+            Panel::quiet("Today"),
+            Panel::message("Oops", pal.error),
+        ] {
+            // Act
+            let buf = draw(panel.block(&pal, area), area);
+
+            // Assert
+            let ground = pal.color(pal.panel);
+            assert!(buf.content().iter().all(|cell| cell.bg == ground));
+            assert_ne!(ground, pal.color(pal.bg));
+        }
     }
 
     #[test]

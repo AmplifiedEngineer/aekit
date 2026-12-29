@@ -192,6 +192,19 @@ pub enum Ink {
     Rgb(Rgb),
 }
 
+impl Ink {
+    /// The color `t` of the way (0 to 1) from `self` to `to`. A color the
+    /// terminal picks has no value to mix, so `to` stands for both.
+    pub fn blend(self, to: Ink, t: f64) -> Ink {
+        let (Ink::Rgb(a), Ink::Rgb(b)) = (self, to) else {
+            return to;
+        };
+        let t = t.clamp(0.0, 1.0);
+        let mix = |a: u8, b: u8| (f64::from(a) + (f64::from(b) - f64::from(a)) * t).round() as u8;
+        Ink::Rgb(Rgb(mix(a.0, b.0), mix(a.1, b.1), mix(a.2, b.2)))
+    }
+}
+
 /// Every color the view uses, by role.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Palette {
@@ -538,22 +551,12 @@ impl Palette {
     /// The ground behind a dotted fill of `over` on a panel. `None` when the
     /// theme has no wash, or a color of the terminal that cannot be mixed.
     pub fn wash_of(&self, over: Ink) -> Option<Ink> {
-        let (Ink::Rgb(ground), Ink::Rgb(over)) = (self.panel, over) else {
-            return None;
-        };
-        if self.wash == 0 {
-            return None;
+        match (self.wash, self.panel, over) {
+            (1.., Ink::Rgb(_), Ink::Rgb(_)) => {
+                Some(self.panel.blend(over, f64::from(self.wash) / 100.0))
+            }
+            _ => None,
         }
-        let part = f64::from(self.wash) / 100.0;
-        let mix = |g: u8, o: u8| {
-            let g = f64::from(g);
-            (g + (f64::from(o) - g) * part).round() as u8
-        };
-        Some(ink(Rgb(
-            mix(ground.0, over.0),
-            mix(ground.1, over.1),
-            mix(ground.2, over.2),
-        )))
     }
 }
 
@@ -668,6 +671,17 @@ mod tests {
         }
         let mono = Theme::Mono.palette(ColorDepth::True);
         assert_eq!(mono.usage_ink(95.0), Ink::Default);
+    }
+
+    #[test]
+    fn a_blend_runs_from_the_first_color_to_the_second() {
+        let (from, to) = (ink(Rgb(0, 100, 200)), ink(Rgb(100, 0, 200)));
+
+        assert_eq!(from.blend(to, -1.0), from);
+        assert_eq!(from.blend(to, 0.5), ink(Rgb(50, 50, 200)));
+        assert_eq!(from.blend(to, 7.0), to);
+        assert_eq!(from.blend(Ink::Default, 0.5), Ink::Default);
+        assert_eq!(Ink::Named(Ansi::Red).blend(to, 0.0), to);
     }
 
     #[test]
