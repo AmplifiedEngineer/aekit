@@ -142,6 +142,14 @@ jobs:
       - name: no default features
         run: cargo check --locked --no-default-features
 
+      # The neutral core must not pull in ratatui through any dependency.
+      - name: no ratatui without features
+        run: |
+          if cargo tree --locked --no-default-features -e normal -i ratatui >/dev/null 2>&1; then
+            echo "ratatui is in the tree with no features" >&2
+            exit 1
+          fi
+
   zizmor:
     name: zizmor
     permissions:

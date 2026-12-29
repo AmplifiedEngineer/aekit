@@ -12,8 +12,6 @@
 //! vision differences. The `spectrum` theme blends the usage color along the
 //! HSV hue wheel from green to red.
 
-use ratatui::style::Color;
-
 /// A color as hue (0 to 360 degrees), saturation and value (0 to 100 percent).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Hsv {
@@ -163,12 +161,33 @@ impl ColorDepth {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rgb(pub u8, pub u8, pub u8);
 
+/// One of the 16 basic terminal colors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ansi {
+    Black,
+    Red,
+    Green,
+    Yellow,
+    Blue,
+    Magenta,
+    Cyan,
+    Gray,
+    DarkGray,
+    LightRed,
+    LightGreen,
+    LightYellow,
+    LightBlue,
+    LightMagenta,
+    LightCyan,
+    White,
+}
+
 /// A color role value: the terminal's own color, a named 16 color, or an RGB
 /// value that is reduced to the terminal's depth when drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ink {
     Default,
-    Named(Color),
+    Named(Ansi),
     Rgb(Rgb),
 }
 
@@ -202,9 +221,6 @@ pub struct Palette {
     /// One color per series, for what is told apart by name (a model).
     pub series: [Ink; SERIES],
 }
-
-/// How far the screen behind a window fades into the ground, from 0 to 1.
-const FADE: f64 = 0.7;
 
 /// How many series colors a palette has. More series share them.
 pub const SERIES: usize = 8;
@@ -353,58 +369,58 @@ impl Theme {
                 surface: Ink::Default,
                 fg: Ink::Default,
                 title: Ink::Default,
-                hi: Ink::Named(Color::Cyan),
-                on_hi: Ink::Named(Color::Black),
-                sel_bg: Ink::Named(Color::Blue),
-                sel_fg: Ink::Named(Color::White),
-                inactive: Ink::Named(Color::DarkGray),
-                border: Ink::Named(Color::DarkGray),
-                track: Ink::Named(Color::DarkGray),
-                live: Ink::Named(Color::Green),
-                warn: Ink::Named(Color::Yellow),
-                error: Ink::Named(Color::Red),
+                hi: Ink::Named(Ansi::Cyan),
+                on_hi: Ink::Named(Ansi::Black),
+                sel_bg: Ink::Named(Ansi::Blue),
+                sel_fg: Ink::Named(Ansi::White),
+                inactive: Ink::Named(Ansi::DarkGray),
+                border: Ink::Named(Ansi::DarkGray),
+                track: Ink::Named(Ansi::DarkGray),
+                live: Ink::Named(Ansi::Green),
+                warn: Ink::Named(Ansi::Yellow),
+                error: Ink::Named(Ansi::Red),
                 usage: Usage::Steps([
-                    Ink::Named(Color::Green),
-                    Ink::Named(Color::Yellow),
-                    Ink::Named(Color::LightRed),
-                    Ink::Named(Color::Red),
+                    Ink::Named(Ansi::Green),
+                    Ink::Named(Ansi::Yellow),
+                    Ink::Named(Ansi::LightRed),
+                    Ink::Named(Ansi::Red),
                 ]),
                 series: [
-                    Ink::Named(Color::Cyan),
-                    Ink::Named(Color::Yellow),
-                    Ink::Named(Color::Magenta),
-                    Ink::Named(Color::Green),
-                    Ink::Named(Color::LightRed),
-                    Ink::Named(Color::LightBlue),
-                    Ink::Named(Color::LightMagenta),
-                    Ink::Named(Color::LightGreen),
+                    Ink::Named(Ansi::Cyan),
+                    Ink::Named(Ansi::Yellow),
+                    Ink::Named(Ansi::Magenta),
+                    Ink::Named(Ansi::Green),
+                    Ink::Named(Ansi::LightRed),
+                    Ink::Named(Ansi::LightBlue),
+                    Ink::Named(Ansi::LightMagenta),
+                    Ink::Named(Ansi::LightGreen),
                 ],
             },
             // Bright colors vanish on a white ground, so use the dark ones.
             Theme::Light => Palette {
-                hi: Ink::Named(Color::Blue),
-                on_hi: Ink::Named(Color::White),
+                hi: Ink::Named(Ansi::Blue),
+                on_hi: Ink::Named(Ansi::White),
                 // Pale, so the blue of a model still shows on the row.
                 sel_bg: ink(hex(0xd6e4fa)),
-                sel_fg: Ink::Named(Color::Black),
-                inactive: Ink::Named(Color::Gray),
-                border: Ink::Named(Color::Gray),
-                track: Ink::Named(Color::Gray),
+                sel_fg: Ink::Named(Ansi::Black),
+                inactive: Ink::Named(Ansi::Gray),
+                border: Ink::Named(Ansi::Gray),
+                track: Ink::Named(Ansi::Gray),
                 warn: ink(Rgb(160, 100, 0)),
                 usage: Usage::Steps([
-                    Ink::Named(Color::Green),
+                    Ink::Named(Ansi::Green),
                     ink(Rgb(160, 100, 0)),
-                    Ink::Named(Color::Magenta),
-                    Ink::Named(Color::Red),
+                    Ink::Named(Ansi::Magenta),
+                    Ink::Named(Ansi::Red),
                 ]),
                 series: [
-                    Ink::Named(Color::Blue),
+                    Ink::Named(Ansi::Blue),
                     ink(Rgb(160, 100, 0)),
-                    Ink::Named(Color::Magenta),
-                    Ink::Named(Color::Green),
-                    Ink::Named(Color::Red),
-                    Ink::Named(Color::Cyan),
-                    Ink::Named(Color::DarkGray),
+                    Ink::Named(Ansi::Magenta),
+                    Ink::Named(Ansi::Green),
+                    Ink::Named(Ansi::Red),
+                    Ink::Named(Ansi::Cyan),
+                    Ink::Named(Ansi::DarkGray),
                     ink(Rgb(120, 120, 0)),
                 ],
                 ..Theme::Dark.palette(depth)
@@ -429,96 +445,7 @@ impl Theme {
     }
 }
 
-/// The 16 basic colors with the values xterm shows, for the nearest match.
-const BASIC: [(Color, Rgb); 16] = [
-    (Color::Black, Rgb(0, 0, 0)),
-    (Color::Red, Rgb(205, 0, 0)),
-    (Color::Green, Rgb(0, 205, 0)),
-    (Color::Yellow, Rgb(205, 205, 0)),
-    (Color::Blue, Rgb(0, 0, 238)),
-    (Color::Magenta, Rgb(205, 0, 205)),
-    (Color::Cyan, Rgb(0, 205, 205)),
-    (Color::Gray, Rgb(229, 229, 229)),
-    (Color::DarkGray, Rgb(127, 127, 127)),
-    (Color::LightRed, Rgb(255, 0, 0)),
-    (Color::LightGreen, Rgb(0, 255, 0)),
-    (Color::LightYellow, Rgb(255, 255, 0)),
-    (Color::LightBlue, Rgb(92, 92, 255)),
-    (Color::LightMagenta, Rgb(255, 0, 255)),
-    (Color::LightCyan, Rgb(0, 255, 255)),
-    (Color::White, Rgb(255, 255, 255)),
-];
-
-fn distance(a: Rgb, b: Rgb) -> i32 {
-    let d = |x: u8, y: u8| (i32::from(x) - i32::from(y)).pow(2);
-    d(a.0, b.0) + d(a.1, b.1) + d(a.2, b.2)
-}
-
-/// The nearest of the 6 levels of the 256 color cube.
-fn cube_level(v: u8) -> u8 {
-    const LEVELS: [u8; 6] = [0, 95, 135, 175, 215, 255];
-    (0..6u8)
-        .min_by_key(|i| (i32::from(LEVELS[usize::from(*i)]) - i32::from(v)).abs())
-        .unwrap_or(0)
-}
-
-impl Rgb {
-    /// This color at the given depth. 256 colors use the cube or, for a gray,
-    /// the 24 step gray ramp, whichever is nearer.
-    pub fn at(self, depth: ColorDepth) -> Color {
-        match depth {
-            ColorDepth::True => Color::Rgb(self.0, self.1, self.2),
-            ColorDepth::Ansi256 => {
-                let levels = [0, 95, 135, 175, 215, 255];
-                let (r, g, b) = (cube_level(self.0), cube_level(self.1), cube_level(self.2));
-                let cube = Rgb(
-                    levels[usize::from(r)],
-                    levels[usize::from(g)],
-                    levels[usize::from(b)],
-                );
-                let avg = ((u16::from(self.0) + u16::from(self.1) + u16::from(self.2)) / 3) as u8;
-                let step = (i32::from(avg) - 8 + 5) / 10;
-                let step = step.clamp(0, 23) as u8;
-                let ramp_v = 8 + 10 * step;
-                let ramp = Rgb(ramp_v, ramp_v, ramp_v);
-                if distance(self, ramp) < distance(self, cube) {
-                    Color::Indexed(232 + step)
-                } else {
-                    Color::Indexed(16 + 36 * r + 6 * g + b)
-                }
-            }
-            ColorDepth::Ansi16 => BASIC
-                .iter()
-                .min_by_key(|(_, c)| distance(self, *c))
-                .map_or(Color::Reset, |(color, _)| *color),
-        }
-    }
-}
-
 impl Palette {
-    /// `color` faded most of the way into the ground, for what lies behind a
-    /// window. A color the terminal picks itself has no value to blend, so it
-    /// becomes the secondary color.
-    pub fn behind(&self, color: Color) -> Color {
-        match (color, self.color(self.bg)) {
-            (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) => {
-                let mix = |from: u8, to: u8| {
-                    (f64::from(from) + (f64::from(to) - f64::from(from)) * FADE).round() as u8
-                };
-                Color::Rgb(mix(r, br), mix(g, bg), mix(b, bb))
-            }
-            _ => self.color(self.inactive),
-        }
-    }
-
-    pub fn color(&self, ink: Ink) -> Color {
-        match ink {
-            Ink::Default => Color::Reset,
-            Ink::Named(c) => c,
-            Ink::Rgb(rgb) => rgb.at(self.depth),
-        }
-    }
-
     /// The usage ink at `pct` percent of the limit.
     pub fn usage_ink(&self, pct: f64) -> Ink {
         self.usage.at(pct)
@@ -582,29 +509,6 @@ mod tests {
     }
 
     #[test]
-    fn the_screen_behind_a_window_fades_toward_the_ground() {
-        let p = Theme::Standard.palette(ColorDepth::True);
-        let ground = p.color(p.bg);
-
-        assert_eq!(p.behind(ground), ground);
-        assert_eq!(
-            p.behind(Color::Rgb(0xd5, 0xd9, 0xe0)),
-            Color::Rgb(75, 78, 83)
-        );
-        // Colors the terminal picks have no value to blend.
-        let dark = Theme::Dark.palette(ColorDepth::True);
-        assert_eq!(dark.behind(Color::Green), Color::DarkGray);
-    }
-
-    #[test]
-    fn a_line_and_the_selection_still_show_in_16_colors() {
-        let p = Theme::Standard.palette(ColorDepth::Ansi16);
-        for ink in [p.border, p.track, p.sel_bg] {
-            assert_ne!(p.color(ink), Color::Black, "{ink:?}");
-        }
-    }
-
-    #[test]
     fn depth_comes_from_colorterm_then_term() {
         use ColorDepth::*;
         assert_eq!(ColorDepth::detect(Some("truecolor"), Some("xterm")), True);
@@ -612,17 +516,6 @@ mod tests {
         assert_eq!(ColorDepth::detect(None, Some("xterm-256color")), Ansi256);
         assert_eq!(ColorDepth::detect(None, Some("linux")), Ansi16);
         assert_eq!(ColorDepth::detect(None, None), Ansi16);
-    }
-
-    #[test]
-    fn colors_reduce_to_the_256_and_16_color_sets() {
-        // A gray lands on the gray ramp, a hue on the cube, red on basic red.
-        assert_eq!(gray(0xcc).at(ColorDepth::Ansi256), Color::Indexed(252));
-        assert_eq!(Rgb(255, 0, 0).at(ColorDepth::Ansi256), Color::Indexed(196));
-        assert_eq!(Rgb(0, 0, 0).at(ColorDepth::Ansi256), Color::Indexed(16));
-        assert_eq!(Rgb(0xdc, 0x4c, 0x4c).at(ColorDepth::Ansi16), Color::Red);
-        assert_eq!(gray(0x30).at(ColorDepth::Ansi16), Color::Black);
-        assert_eq!(gray(0xee).at(ColorDepth::Ansi16), Color::Gray);
     }
 
     #[test]
@@ -669,18 +562,7 @@ mod tests {
             assert_eq!(at(250.0), at(100.0));
         }
         let mono = Theme::Mono.palette(ColorDepth::True);
-        assert_eq!(mono.color(mono.usage_ink(95.0)), Color::Reset);
-    }
-
-    #[test]
-    fn usage_colors_reduce_to_the_256_and_16_color_sets() {
-        for depth in [ColorDepth::Ansi256, ColorDepth::Ansi16] {
-            let p = Theme::Standard.palette(depth);
-            let calm = p.color(p.usage_ink(10.0));
-            let alarm = p.color(p.usage_ink(110.0));
-            assert_ne!(calm, alarm);
-            assert!(!matches!(calm, Color::Rgb(..)));
-        }
+        assert_eq!(mono.usage_ink(95.0), Ink::Default);
     }
 
     #[test]
@@ -730,13 +612,6 @@ mod tests {
             let ratio = contrast(usage_rgb(&p, pct), rgb_of(p.bg));
             assert!(ratio >= NON_TEXT_CONTRAST, "{pct}% is {ratio:.2}");
         }
-        for depth in [ColorDepth::Ansi256, ColorDepth::Ansi16] {
-            let p = Theme::Spectrum.palette(depth);
-            let calm = p.color(p.usage_ink(0.0));
-            let alarm = p.color(p.usage_ink(100.0));
-            assert_ne!(calm, alarm);
-            assert!(!matches!(calm, Color::Rgb(..)));
-        }
     }
 
     #[test]
@@ -745,27 +620,6 @@ mod tests {
         // The HSV stop (26, 100, 84) rounds to one step off the vermillion hex.
         assert_eq!(usage_rgb(&p, 100.0), Rgb(214, 93, 0));
         assert_eq!(p.error, ink(hex(0xd55e00)));
-    }
-
-    #[test]
-    fn no_series_color_disappears_on_the_selected_row() {
-        for theme in Theme::ALL.into_iter().filter(|t| *t != Theme::Mono) {
-            for depth in [ColorDepth::True, ColorDepth::Ansi256, ColorDepth::Ansi16] {
-                let p = theme.palette(depth);
-                for ink in p.series {
-                    assert_ne!(p.color(ink), p.color(p.sel_bg), "{theme:?} {depth:?}");
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn mono_sets_no_color() {
-        let p = Theme::Mono.palette(ColorDepth::True);
-        assert!(p.mono);
-        for i in [p.fg, p.hi, p.border, p.live, p.warn, p.error, p.bg] {
-            assert_eq!(p.color(i), Color::Reset);
-        }
     }
 
     /// Contrast and color-blind checks. The method is WCAG 2.x contrast from
@@ -833,32 +687,6 @@ mod tests {
             let p = safe();
             let states = [rgb_of(p.warn), rgb_of(p.error), rgb_of(p.live)];
             assert_eq!(confusable(&states), None);
-        }
-
-        #[test]
-        fn text_and_shape_roles_hold_up_after_reduction_to_256_colors() {
-            let p = Theme::Standard.palette(ColorDepth::Ansi256);
-            let back = |ink: Ink| match p.color(ink) {
-                Color::Indexed(i) => indexed_rgb(i),
-                other => panic!("expected an indexed color, got {other:?}"),
-            };
-            let bg = back(p.bg);
-            for ink in [p.fg, p.inactive, p.hi, p.warn, p.error, p.live] {
-                assert!(contrast(back(ink), bg) >= TEXT_CONTRAST, "{ink:?}");
-            }
-            for ink in p.series {
-                assert!(contrast(back(ink), bg) >= NON_TEXT_CONTRAST, "{ink:?}");
-            }
-        }
-
-        /// The xterm value of a 256 color index of 16 or more.
-        fn indexed_rgb(i: u8) -> Rgb {
-            if i >= 232 {
-                return gray(8 + 10 * (i - 232));
-            }
-            let level = |n: u8| if n == 0 { 0 } else { 55 + 40 * n };
-            let n = i - 16;
-            Rgb(level(n / 36), level(n / 6 % 6), level(n % 6))
         }
 
         #[test]

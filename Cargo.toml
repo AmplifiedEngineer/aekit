@@ -11,8 +11,7 @@ repository = "https://github.com/AmplifiedEngineer/aekit"
 publish = false
 
 [dependencies]
-# ratatui stays non-optional until the theme no longer needs its Color.
-ratatui = { version = "0.30.2", default-features = false }
+ratatui = { version = "0.30.2", default-features = false, optional = true }
 ratatui-core = { version = "0.1.2", optional = true }
 ratatui-widgets = { version = "0.3.2", default-features = false, optional = true }
 pulldown-cmark = { version = "0.13.6", default-features = false, optional = true }
@@ -23,7 +22,7 @@ base64 = { version = "0.22.1", optional = true }
 
 [features]
 default = ["tui", "crossterm"]
-tui = ["ratatui/std", "dep:ratatui-core", "dep:ratatui-widgets"]
+tui = ["dep:ratatui", "ratatui/std", "dep:ratatui-core", "dep:ratatui-widgets"]
 crossterm = ["tui", "ratatui/crossterm"]
 markdown = ["tui", "dep:pulldown-cmark"]
 mermaid = ["markdown", "dep:mermaid-text"]
