@@ -7,6 +7,7 @@ mod color;
 pub mod glyphs;
 #[cfg(feature = "crossterm")]
 pub mod keys;
+pub mod widgets;
 
 pub use color::{PaletteExt, RgbExt};
 pub use ratatui;

@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 Igor Santos
+// SPDX-License-Identifier: Apache-2.0
+
+//! The frames and lines the AE terminal tools draw around their content.
+
+mod hints;
+mod panel;
+mod window;
+
+pub use hints::KeyHints;
+pub use panel::{dim, Panel};
+pub use window::Window;
