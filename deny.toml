@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [graph]
+# Optional dependencies count too, or the license and advisory checks miss them.
+all-features = true
 targets = [
     "aarch64-apple-darwin",
     "x86_64-unknown-linux-musl",
@@ -17,3 +19,8 @@ ignore = true
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+
+[advisories]
+# RUSTSEC-2026-0543 says chrono is unmaintained and names no vulnerability. It comes in through
+# mermaid-text, which draws charts in markdown.
+ignore = ["RUSTSEC-2026-0543"]
