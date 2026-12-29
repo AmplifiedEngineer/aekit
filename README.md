@@ -1,16 +1,98 @@
 # aekit
 
-The look the AE terminal tools share: color roles, themes and the contrast checks that guard them.
+aekit is the UI library for the AE terminal tools. It holds the color roles and themes they share, the ratatui widgets they draw with, the charts, the Markdown renderer and the inline image cache, so each tool looks and behaves the same.
 
 ```toml
-aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.2.0" }
+aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.3.0" }
 ```
 
-`ratatui` types cross the crate boundary. Use the same `ratatui` version as this crate.
+## Features
 
-## Themes
+| Feature | What it adds | Default |
+|---|---|---|
+| `tui` | The `aekit::tui` module: widgets, charts, glyphs and color helpers on ratatui. | yes |
+| `crossterm` | The crossterm backend of ratatui and `aekit::tui::keys`. Implies `tui`. | yes |
+| `markdown` | `aekit::tui::markdown`, Markdown cut into styled rows. Implies `tui`. | no |
+| `mermaid` | Mermaid fences in Markdown drawn as text charts. Implies `markdown`. | no |
+| `images` | `aekit::tui::images`, a picker and a cache for inline images. Implies `tui`. | no |
 
-`default`, `spectrum`, `safe`, `dark`, `light` and `mono`. `ColorDepth::detect` picks true color, 256 or 16 colors from `COLORTERM` and `TERM`.
+The neutral modules `theme`, `a11y`, `highlight`, `fmt` and `mailbox` need no feature and never depend on ratatui. With `--no-default-features` the crate pulls no ratatui at all.
+
+`aekit::tui::ratatui` is a re-export of ratatui, so a tool can use it without pinning its own version.
+
+## Theme and colors
+
+A `Theme` makes a `Palette` of color roles for a `ColorDepth`. `PaletteExt` turns a role into a ratatui color.
+
+```rust
+use aekit::theme::{ColorDepth, Theme};
+use aekit::tui::PaletteExt;
+use aekit::tui::ratatui::style::Style;
+
+let depth = ColorDepth::detect(std::env::var("COLORTERM").ok().as_deref(), std::env::var("TERM").ok().as_deref());
+let palette = Theme::Standard.palette(depth);
+let accent = Style::default().fg(palette.color(palette.hi));
+```
+
+The themes are `default`, `spectrum`, `safe`, `dark`, `light` and `mono`.
+
+## Widgets
+
+`Panel`, `KeyHints`, `Progress` and `Window` live in `aekit::tui::widgets`.
+
+```rust
+use aekit::tui::widgets::{Fill, KeyHints, Panel, Progress};
+
+let block = Panel::new("Usage").focused(true).block(&palette, area);
+let bar = Progress::new(0.62).width(40).fill(Fill::ByLevel).line(&palette);
+let hints = KeyHints::new(&[("q", "quit")]).line(&palette);
+```
+
+## Charts
+
+`BarChart` and `BurnUp` in `aekit::tui::charts` draw into the area of a panel through `Widget` on a reference.
+
+```rust
+use aekit::tui::charts::{BarChart, BarPoint};
+
+let points = [BarPoint::new(4.0).stack(0, 0, 2.5).stack(1, 1, 1.5)];
+let chart = BarChart::new(&points).stacked(true).palette(palette);
+frame.render_widget(&chart, area);
+```
+
+## Markdown
+
+With the `markdown` feature, `rows` cuts Markdown into rows of styled pieces that fit a width, and `style` gives each piece its look.
+
+```rust
+use aekit::tui::markdown::{rows, style};
+
+for row in rows("# Title\n\nSome **bold** text.", 80) {
+    for (kind, text) in row {
+        let look = style(kind, &palette);
+    }
+}
+```
+
+## Images
+
+With the `images` feature, an `ImageCache` prepares base64 images once and draws them with half blocks or the graphics protocol the terminal supports.
+
+```rust
+use aekit::tui::images::{ImageCache, Picker};
+
+let mut cache = ImageCache::new(Picker::query());
+```
+
+`Picker::query` reads the terminal answer from the input, so call it in raw mode before the event loop. `Picker::halfblocks` never asks the terminal.
+
+## Safety
+
+These rules are always on and have no switch. Highlighted and Markdown text has control characters, escape sequences and bidirectional format characters removed, so text from a model or a file cannot move the cursor or reorder the line. Images over 8192 pixels on a side, or that need more than 128 MB to decode, are refused.
+
+## Examples
+
+`cargo run --example panel --all-features` and `cargo run --example charts --all-features` print a panel and two charts to stdout, with no terminal needed. `cargo bench --bench render --features markdown` times the hot paths.
 
 `light` draws white panels on a gray page and paints its own ground. With 16 colors it keeps the colors of the terminal, like `dark`.
 
