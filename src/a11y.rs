@@ -1,14 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Igor Santos
 // SPDX-License-Identifier: Apache-2.0
 
-//! Contrast and color-blind checks. The method is WCAG 2.x contrast from
+//! Contrast and color-blind checks. The method is WCAG 2.2 contrast from
 //! sRGB relative luminance, and the Machado et al. (2009) simulation at
 //! full severity in linear RGB, compared with CIE76 delta E in CIELAB.
 
 use super::theme::{Ink, Rgb};
 
+/// WCAG 2.2 SC 1.4.3 Contrast (Minimum), level AA: 4.5:1 for text.
 pub const TEXT_CONTRAST: f64 = 4.5;
+/// WCAG 2.2 SC 1.4.11 Non-text Contrast, level AA: 3:1. It has no AAA level.
 pub const NON_TEXT_CONTRAST: f64 = 3.0;
+/// WCAG 2.2 SC 1.4.6 Contrast (Enhanced), level AAA: 7:1 for text. Terminal
+/// text counts as normal size.
+pub const TEXT_CONTRAST_AAA: f64 = 7.0;
+/// WCAG 2.2 SC 1.4.6 Contrast (Enhanced), level AAA: 4.5:1 for large text.
+pub const LARGE_TEXT_CONTRAST_AAA: f64 = 4.5;
 pub const MIN_CVD_DISTANCE: f64 = 10.0;
 
 const PROTAN: [[f64; 3]; 3] = [
@@ -26,6 +33,29 @@ const TRITAN: [[f64; 3]; 3] = [
     [-0.078411, 0.930809, 0.147602],
     [0.004733, 0.691367, 0.303900],
 ];
+
+/// A WCAG 2.2 conformance level for text contrast.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Level {
+    Aa,
+    Aaa,
+}
+
+impl Level {
+    /// The least contrast ratio that normal size text needs at this level.
+    pub fn text_contrast(self) -> f64 {
+        match self {
+            Level::Aa => TEXT_CONTRAST,
+            Level::Aaa => TEXT_CONTRAST_AAA,
+        }
+    }
+}
+
+/// Whether text of `fg` on `bg` meets `level`.
+pub fn meets(level: Level, fg: Rgb, bg: Rgb) -> bool {
+    contrast(fg, bg) >= level.text_contrast()
+}
 
 fn linear(c: u8) -> f64 {
     let v = f64::from(c) / 255.0;
@@ -92,5 +122,53 @@ pub fn rgb_of(ink: Ink) -> Rgb {
     match ink {
         Ink::Rgb(rgb) => rgb,
         other => panic!("the Standard theme uses RGB only, got {other:?}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn white_on_black_is_21_to_1() {
+        // Arrange
+        let (white, black) = (Rgb(255, 255, 255), Rgb(0, 0, 0));
+
+        // Act
+        let ratio = contrast(white, black);
+
+        // Assert
+        assert!((ratio - 21.0).abs() < 1e-9, "{ratio}");
+    }
+
+    #[test]
+    fn a_ratio_just_under_the_enhanced_level_passes_aa_only() {
+        // Arrange
+        let (fg, bg) = (Rgb(0x76, 0x76, 0x76), Rgb(0, 0, 0));
+
+        // Act
+        let (aa, aaa) = (meets(Level::Aa, fg, bg), meets(Level::Aaa, fg, bg));
+
+        // Assert
+        assert!(aa && !aaa, "ratio {:.2}", contrast(fg, bg));
+    }
+
+    #[test]
+    fn a_ratio_at_the_enhanced_level_passes_aaa() {
+        // Arrange
+        let (fg, bg) = (Rgb(0x95, 0x95, 0x95), Rgb(0, 0, 0));
+
+        // Act
+        let ratio = contrast(fg, bg);
+
+        // Assert
+        assert!(meets(Level::Aaa, fg, bg), "ratio {ratio:.3}");
+        assert!(ratio < 7.1, "ratio {ratio:.3}");
+    }
+
+    #[test]
+    fn each_level_names_its_text_contrast() {
+        assert_eq!(Level::Aa.text_contrast(), TEXT_CONTRAST);
+        assert_eq!(Level::Aaa.text_contrast(), TEXT_CONTRAST_AAA);
     }
 }

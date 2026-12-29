@@ -802,6 +802,123 @@ Light Ansi16 usage_text80 Magenta
 Light Ansi16 usage_text90 Red
 Light Ansi16 usage_text95 Red
 Light Ansi16 usage_text100 Red
+Contrast True bg Rgb(0, 0, 0)
+Contrast True surface Rgb(20, 20, 20)
+Contrast True panel Rgb(0, 0, 0)
+Contrast True fg Rgb(255, 255, 255)
+Contrast True title Rgb(255, 255, 255)
+Contrast True hi Rgb(92, 200, 255)
+Contrast True on_hi Rgb(0, 0, 0)
+Contrast True sel_bg Rgb(28, 44, 74)
+Contrast True sel_fg Rgb(255, 255, 255)
+Contrast True inactive Rgb(179, 179, 179)
+Contrast True border Rgb(122, 122, 122)
+Contrast True track Rgb(42, 42, 42)
+Contrast True live Rgb(61, 220, 151)
+Contrast True warn Rgb(240, 228, 66)
+Contrast True error Rgb(255, 138, 92)
+Contrast True series0 Rgb(86, 180, 233)
+Contrast True series1 Rgb(230, 159, 0)
+Contrast True series2 Rgb(204, 121, 167)
+Contrast True series3 Rgb(0, 158, 115)
+Contrast True series4 Rgb(240, 228, 66)
+Contrast True series5 Rgb(27, 111, 181)
+Contrast True series6 Rgb(213, 94, 0)
+Contrast True series7 Rgb(187, 187, 187)
+Contrast True usage0 Rgb(61, 220, 151)
+Contrast True usage50 Rgb(240, 228, 66)
+Contrast True usage60 Rgb(240, 228, 66)
+Contrast True usage70 Rgb(255, 169, 77)
+Contrast True usage80 Rgb(255, 169, 77)
+Contrast True usage90 Rgb(255, 138, 92)
+Contrast True usage95 Rgb(255, 138, 92)
+Contrast True usage100 Rgb(255, 138, 92)
+Contrast True usage_text0 Rgb(61, 220, 151)
+Contrast True usage_text50 Rgb(240, 228, 66)
+Contrast True usage_text60 Rgb(240, 228, 66)
+Contrast True usage_text70 Rgb(255, 169, 77)
+Contrast True usage_text80 Rgb(255, 169, 77)
+Contrast True usage_text90 Rgb(255, 138, 92)
+Contrast True usage_text95 Rgb(255, 138, 92)
+Contrast True usage_text100 Rgb(255, 138, 92)
+Contrast Ansi256 bg Indexed(16)
+Contrast Ansi256 surface Indexed(233)
+Contrast Ansi256 panel Indexed(16)
+Contrast Ansi256 fg Indexed(231)
+Contrast Ansi256 title Indexed(231)
+Contrast Ansi256 hi Indexed(81)
+Contrast Ansi256 on_hi Indexed(16)
+Contrast Ansi256 sel_bg Indexed(236)
+Contrast Ansi256 sel_fg Indexed(231)
+Contrast Ansi256 inactive Indexed(249)
+Contrast Ansi256 border Indexed(243)
+Contrast Ansi256 track Indexed(235)
+Contrast Ansi256 live Indexed(78)
+Contrast Ansi256 warn Indexed(221)
+Contrast Ansi256 error Indexed(209)
+Contrast Ansi256 series0 Indexed(74)
+Contrast Ansi256 series1 Indexed(178)
+Contrast Ansi256 series2 Indexed(175)
+Contrast Ansi256 series3 Indexed(35)
+Contrast Ansi256 series4 Indexed(221)
+Contrast Ansi256 series5 Indexed(25)
+Contrast Ansi256 series6 Indexed(166)
+Contrast Ansi256 series7 Indexed(250)
+Contrast Ansi256 usage0 Indexed(78)
+Contrast Ansi256 usage50 Indexed(221)
+Contrast Ansi256 usage60 Indexed(221)
+Contrast Ansi256 usage70 Indexed(215)
+Contrast Ansi256 usage80 Indexed(215)
+Contrast Ansi256 usage90 Indexed(209)
+Contrast Ansi256 usage95 Indexed(209)
+Contrast Ansi256 usage100 Indexed(209)
+Contrast Ansi256 usage_text0 Indexed(78)
+Contrast Ansi256 usage_text50 Indexed(221)
+Contrast Ansi256 usage_text60 Indexed(221)
+Contrast Ansi256 usage_text70 Indexed(215)
+Contrast Ansi256 usage_text80 Indexed(215)
+Contrast Ansi256 usage_text90 Indexed(209)
+Contrast Ansi256 usage_text95 Indexed(209)
+Contrast Ansi256 usage_text100 Indexed(209)
+Contrast Ansi16 bg Reset
+Contrast Ansi16 surface Reset
+Contrast Ansi16 panel Reset
+Contrast Ansi16 fg Reset
+Contrast Ansi16 title Reset
+Contrast Ansi16 hi Cyan
+Contrast Ansi16 on_hi Black
+Contrast Ansi16 sel_bg Blue
+Contrast Ansi16 sel_fg White
+Contrast Ansi16 inactive DarkGray
+Contrast Ansi16 border DarkGray
+Contrast Ansi16 track DarkGray
+Contrast Ansi16 live Green
+Contrast Ansi16 warn Yellow
+Contrast Ansi16 error Red
+Contrast Ansi16 series0 Cyan
+Contrast Ansi16 series1 Yellow
+Contrast Ansi16 series2 Magenta
+Contrast Ansi16 series3 Green
+Contrast Ansi16 series4 LightRed
+Contrast Ansi16 series5 LightBlue
+Contrast Ansi16 series6 LightMagenta
+Contrast Ansi16 series7 LightGreen
+Contrast Ansi16 usage0 Green
+Contrast Ansi16 usage50 Yellow
+Contrast Ansi16 usage60 Yellow
+Contrast Ansi16 usage70 LightRed
+Contrast Ansi16 usage80 LightRed
+Contrast Ansi16 usage90 Red
+Contrast Ansi16 usage95 Red
+Contrast Ansi16 usage100 Red
+Contrast Ansi16 usage_text0 Green
+Contrast Ansi16 usage_text50 Yellow
+Contrast Ansi16 usage_text60 Yellow
+Contrast Ansi16 usage_text70 LightRed
+Contrast Ansi16 usage_text80 LightRed
+Contrast Ansi16 usage_text90 Red
+Contrast Ansi16 usage_text95 Red
+Contrast Ansi16 usage_text100 Red
 Mono True bg Reset
 Mono True surface Reset
 Mono True panel Reset
