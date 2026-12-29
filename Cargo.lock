@@ -3,8 +3,8 @@
 version = 4
 
 [[package]]
-name = "ae-tui"
-version = "0.1.0"
+name = "aekit"
+version = "0.2.0"
 dependencies = [
  "ratatui",
 ]
