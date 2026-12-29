@@ -3,6 +3,7 @@
 
 //! The ratatui widgets and helpers of the AE terminal tools.
 
+pub mod charts;
 mod color;
 pub mod glyphs;
 #[cfg(feature = "crossterm")]
