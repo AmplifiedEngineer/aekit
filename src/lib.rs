@@ -5,6 +5,7 @@
 
 pub mod a11y;
 pub mod fmt;
+pub mod highlight;
 pub mod mailbox;
 pub mod theme;
 

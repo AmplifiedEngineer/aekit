@@ -8,6 +8,8 @@ mod color;
 pub mod glyphs;
 #[cfg(feature = "crossterm")]
 pub mod keys;
+#[cfg(feature = "markdown")]
+pub mod markdown;
 pub mod widgets;
 
 pub use color::{PaletteExt, RgbExt};
