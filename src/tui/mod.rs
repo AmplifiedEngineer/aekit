@@ -3,6 +3,9 @@
 
 //! The ratatui widgets and helpers of the AE terminal tools.
 
+mod color;
+
+pub use color::{PaletteExt, RgbExt};
 pub use ratatui;
 
 #[cfg(test)]
