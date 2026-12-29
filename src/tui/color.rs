@@ -163,6 +163,7 @@ mod tests {
                     mono: _,
                     bg,
                     surface,
+                    panel,
                     fg,
                     title,
                     hi,
@@ -176,11 +177,14 @@ mod tests {
                     warn,
                     error,
                     usage: _,
+                    usage_text: _,
+                    wash: _,
                     series,
                 } = p;
                 let mut slots = vec![
                     ("bg".to_string(), bg),
                     ("surface".to_string(), surface),
+                    ("panel".to_string(), panel),
                     ("fg".to_string(), fg),
                     ("title".to_string(), title),
                     ("hi".to_string(), hi),
@@ -200,6 +204,9 @@ mod tests {
                 for pct in USAGE_SAMPLES {
                     slots.push((format!("usage{pct}"), p.usage_ink(pct)));
                 }
+                for pct in USAGE_SAMPLES {
+                    slots.push((format!("usage_text{pct}"), p.usage_text_ink(pct)));
+                }
                 for (slot, ink) in slots {
                     rows.push(format!("{theme:?} {depth:?} {slot} {:?}", p.color(ink)));
                 }
@@ -212,6 +219,7 @@ mod tests {
     const COLOR_TABLE: &str = "\
 Standard True bg Rgb(16, 18, 22)
 Standard True surface Rgb(26, 30, 38)
+Standard True panel Rgb(16, 18, 22)
 Standard True fg Rgb(213, 217, 224)
 Standard True title Rgb(213, 217, 224)
 Standard True hi Rgb(92, 200, 255)
@@ -240,8 +248,17 @@ Standard True usage80 Rgb(255, 181, 71)
 Standard True usage90 Rgb(255, 107, 94)
 Standard True usage95 Rgb(255, 107, 94)
 Standard True usage100 Rgb(255, 107, 94)
+Standard True usage_text0 Rgb(79, 209, 139)
+Standard True usage_text50 Rgb(216, 220, 90)
+Standard True usage_text60 Rgb(216, 220, 90)
+Standard True usage_text70 Rgb(255, 181, 71)
+Standard True usage_text80 Rgb(255, 181, 71)
+Standard True usage_text90 Rgb(255, 107, 94)
+Standard True usage_text95 Rgb(255, 107, 94)
+Standard True usage_text100 Rgb(255, 107, 94)
 Standard Ansi256 bg Indexed(233)
 Standard Ansi256 surface Indexed(234)
+Standard Ansi256 panel Indexed(233)
 Standard Ansi256 fg Indexed(253)
 Standard Ansi256 title Indexed(253)
 Standard Ansi256 hi Indexed(81)
@@ -270,8 +287,17 @@ Standard Ansi256 usage80 Indexed(215)
 Standard Ansi256 usage90 Indexed(203)
 Standard Ansi256 usage95 Indexed(203)
 Standard Ansi256 usage100 Indexed(203)
+Standard Ansi256 usage_text0 Indexed(78)
+Standard Ansi256 usage_text50 Indexed(185)
+Standard Ansi256 usage_text60 Indexed(185)
+Standard Ansi256 usage_text70 Indexed(215)
+Standard Ansi256 usage_text80 Indexed(215)
+Standard Ansi256 usage_text90 Indexed(203)
+Standard Ansi256 usage_text95 Indexed(203)
+Standard Ansi256 usage_text100 Indexed(203)
 Standard Ansi16 bg Reset
 Standard Ansi16 surface Reset
+Standard Ansi16 panel Reset
 Standard Ansi16 fg Reset
 Standard Ansi16 title Reset
 Standard Ansi16 hi Cyan
@@ -300,8 +326,17 @@ Standard Ansi16 usage80 LightRed
 Standard Ansi16 usage90 Red
 Standard Ansi16 usage95 Red
 Standard Ansi16 usage100 Red
+Standard Ansi16 usage_text0 Green
+Standard Ansi16 usage_text50 Yellow
+Standard Ansi16 usage_text60 Yellow
+Standard Ansi16 usage_text70 LightRed
+Standard Ansi16 usage_text80 LightRed
+Standard Ansi16 usage_text90 Red
+Standard Ansi16 usage_text95 Red
+Standard Ansi16 usage_text100 Red
 Spectrum True bg Rgb(16, 18, 22)
 Spectrum True surface Rgb(26, 30, 38)
+Spectrum True panel Rgb(16, 18, 22)
 Spectrum True fg Rgb(213, 217, 224)
 Spectrum True title Rgb(213, 217, 224)
 Spectrum True hi Rgb(92, 200, 255)
@@ -330,8 +365,17 @@ Spectrum True usage80 Rgb(242, 180, 30)
 Spectrum True usage90 Rgb(242, 133, 24)
 Spectrum True usage95 Rgb(249, 104, 56)
 Spectrum True usage100 Rgb(255, 89, 89)
+Spectrum True usage_text0 Rgb(29, 191, 56)
+Spectrum True usage_text50 Rgb(29, 191, 56)
+Spectrum True usage_text60 Rgb(117, 217, 33)
+Spectrum True usage_text70 Rgb(242, 225, 36)
+Spectrum True usage_text80 Rgb(242, 180, 30)
+Spectrum True usage_text90 Rgb(242, 133, 24)
+Spectrum True usage_text95 Rgb(249, 104, 56)
+Spectrum True usage_text100 Rgb(255, 89, 89)
 Spectrum Ansi256 bg Indexed(233)
 Spectrum Ansi256 surface Indexed(234)
+Spectrum Ansi256 panel Indexed(233)
 Spectrum Ansi256 fg Indexed(253)
 Spectrum Ansi256 title Indexed(253)
 Spectrum Ansi256 hi Indexed(81)
@@ -360,8 +404,17 @@ Spectrum Ansi256 usage80 Indexed(214)
 Spectrum Ansi256 usage90 Indexed(208)
 Spectrum Ansi256 usage95 Indexed(203)
 Spectrum Ansi256 usage100 Indexed(203)
+Spectrum Ansi256 usage_text0 Indexed(35)
+Spectrum Ansi256 usage_text50 Indexed(35)
+Spectrum Ansi256 usage_text60 Indexed(112)
+Spectrum Ansi256 usage_text70 Indexed(220)
+Spectrum Ansi256 usage_text80 Indexed(214)
+Spectrum Ansi256 usage_text90 Indexed(208)
+Spectrum Ansi256 usage_text95 Indexed(203)
+Spectrum Ansi256 usage_text100 Indexed(203)
 Spectrum Ansi16 bg Reset
 Spectrum Ansi16 surface Reset
+Spectrum Ansi16 panel Reset
 Spectrum Ansi16 fg Reset
 Spectrum Ansi16 title Reset
 Spectrum Ansi16 hi Cyan
@@ -390,8 +443,17 @@ Spectrum Ansi16 usage80 Yellow
 Spectrum Ansi16 usage90 Yellow
 Spectrum Ansi16 usage95 LightRed
 Spectrum Ansi16 usage100 LightRed
+Spectrum Ansi16 usage_text0 Green
+Spectrum Ansi16 usage_text50 Green
+Spectrum Ansi16 usage_text60 Yellow
+Spectrum Ansi16 usage_text70 LightYellow
+Spectrum Ansi16 usage_text80 Yellow
+Spectrum Ansi16 usage_text90 Yellow
+Spectrum Ansi16 usage_text95 LightRed
+Spectrum Ansi16 usage_text100 LightRed
 Safe True bg Rgb(16, 18, 22)
 Safe True surface Rgb(21, 24, 31)
+Safe True panel Rgb(16, 18, 22)
 Safe True fg Rgb(213, 217, 224)
 Safe True title Rgb(213, 217, 224)
 Safe True hi Rgb(86, 180, 233)
@@ -420,8 +482,17 @@ Safe True usage80 Rgb(235, 196, 33)
 Safe True usage90 Rgb(230, 157, 0)
 Safe True usage95 Rgb(222, 124, 0)
 Safe True usage100 Rgb(214, 93, 0)
+Safe True usage_text0 Rgb(0, 158, 116)
+Safe True usage_text50 Rgb(0, 158, 116)
+Safe True usage_text60 Rgb(56, 199, 28)
+Safe True usage_text70 Rgb(240, 228, 67)
+Safe True usage_text80 Rgb(235, 196, 33)
+Safe True usage_text90 Rgb(230, 157, 0)
+Safe True usage_text95 Rgb(222, 124, 0)
+Safe True usage_text100 Rgb(214, 93, 0)
 Safe Ansi256 bg Indexed(233)
 Safe Ansi256 surface Indexed(234)
+Safe Ansi256 panel Indexed(233)
 Safe Ansi256 fg Indexed(253)
 Safe Ansi256 title Indexed(253)
 Safe Ansi256 hi Indexed(74)
@@ -450,8 +521,17 @@ Safe Ansi256 usage80 Indexed(184)
 Safe Ansi256 usage90 Indexed(178)
 Safe Ansi256 usage95 Indexed(172)
 Safe Ansi256 usage100 Indexed(166)
+Safe Ansi256 usage_text0 Indexed(36)
+Safe Ansi256 usage_text50 Indexed(36)
+Safe Ansi256 usage_text60 Indexed(76)
+Safe Ansi256 usage_text70 Indexed(221)
+Safe Ansi256 usage_text80 Indexed(184)
+Safe Ansi256 usage_text90 Indexed(178)
+Safe Ansi256 usage_text95 Indexed(172)
+Safe Ansi256 usage_text100 Indexed(166)
 Safe Ansi16 bg Reset
 Safe Ansi16 surface Black
+Safe Ansi16 panel Reset
 Safe Ansi16 fg Reset
 Safe Ansi16 title Reset
 Safe Ansi16 hi LightBlue
@@ -480,8 +560,17 @@ Safe Ansi16 usage80 Yellow
 Safe Ansi16 usage90 Yellow
 Safe Ansi16 usage95 Yellow
 Safe Ansi16 usage100 Red
+Safe Ansi16 usage_text0 Cyan
+Safe Ansi16 usage_text50 Cyan
+Safe Ansi16 usage_text60 Green
+Safe Ansi16 usage_text70 LightYellow
+Safe Ansi16 usage_text80 Yellow
+Safe Ansi16 usage_text90 Yellow
+Safe Ansi16 usage_text95 Yellow
+Safe Ansi16 usage_text100 Red
 Dark True bg Reset
 Dark True surface Reset
+Dark True panel Reset
 Dark True fg Reset
 Dark True title Reset
 Dark True hi Cyan
@@ -510,8 +599,17 @@ Dark True usage80 LightRed
 Dark True usage90 Red
 Dark True usage95 Red
 Dark True usage100 Red
+Dark True usage_text0 Green
+Dark True usage_text50 Yellow
+Dark True usage_text60 Yellow
+Dark True usage_text70 LightRed
+Dark True usage_text80 LightRed
+Dark True usage_text90 Red
+Dark True usage_text95 Red
+Dark True usage_text100 Red
 Dark Ansi256 bg Reset
 Dark Ansi256 surface Reset
+Dark Ansi256 panel Reset
 Dark Ansi256 fg Reset
 Dark Ansi256 title Reset
 Dark Ansi256 hi Cyan
@@ -540,8 +638,17 @@ Dark Ansi256 usage80 LightRed
 Dark Ansi256 usage90 Red
 Dark Ansi256 usage95 Red
 Dark Ansi256 usage100 Red
+Dark Ansi256 usage_text0 Green
+Dark Ansi256 usage_text50 Yellow
+Dark Ansi256 usage_text60 Yellow
+Dark Ansi256 usage_text70 LightRed
+Dark Ansi256 usage_text80 LightRed
+Dark Ansi256 usage_text90 Red
+Dark Ansi256 usage_text95 Red
+Dark Ansi256 usage_text100 Red
 Dark Ansi16 bg Reset
 Dark Ansi16 surface Reset
+Dark Ansi16 panel Reset
 Dark Ansi16 fg Reset
 Dark Ansi16 title Reset
 Dark Ansi16 hi Cyan
@@ -570,68 +677,95 @@ Dark Ansi16 usage80 LightRed
 Dark Ansi16 usage90 Red
 Dark Ansi16 usage95 Red
 Dark Ansi16 usage100 Red
-Light True bg Reset
-Light True surface Reset
-Light True fg Reset
-Light True title Reset
-Light True hi Blue
-Light True on_hi White
-Light True sel_bg Rgb(214, 228, 250)
-Light True sel_fg Black
-Light True inactive Gray
-Light True border Gray
-Light True track Gray
-Light True live Green
-Light True warn Rgb(160, 100, 0)
-Light True error Red
-Light True series0 Blue
-Light True series1 Rgb(160, 100, 0)
-Light True series2 Magenta
-Light True series3 Green
-Light True series4 Red
-Light True series5 Cyan
-Light True series6 DarkGray
-Light True series7 Rgb(120, 120, 0)
-Light True usage0 Green
-Light True usage50 Rgb(160, 100, 0)
-Light True usage60 Rgb(160, 100, 0)
-Light True usage70 Magenta
-Light True usage80 Magenta
-Light True usage90 Red
-Light True usage95 Red
-Light True usage100 Red
-Light Ansi256 bg Reset
-Light Ansi256 surface Reset
-Light Ansi256 fg Reset
-Light Ansi256 title Reset
-Light Ansi256 hi Blue
-Light Ansi256 on_hi White
+Dark Ansi16 usage_text0 Green
+Dark Ansi16 usage_text50 Yellow
+Dark Ansi16 usage_text60 Yellow
+Dark Ansi16 usage_text70 LightRed
+Dark Ansi16 usage_text80 LightRed
+Dark Ansi16 usage_text90 Red
+Dark Ansi16 usage_text95 Red
+Dark Ansi16 usage_text100 Red
+Light True bg Rgb(232, 236, 242)
+Light True surface Rgb(255, 255, 255)
+Light True panel Rgb(255, 255, 255)
+Light True fg Rgb(27, 33, 48)
+Light True title Rgb(27, 33, 48)
+Light True hi Rgb(11, 99, 216)
+Light True on_hi Rgb(255, 255, 255)
+Light True sel_bg Rgb(219, 231, 252)
+Light True sel_fg Rgb(27, 33, 48)
+Light True inactive Rgb(90, 101, 117)
+Light True border Rgb(201, 209, 221)
+Light True track Rgb(223, 229, 237)
+Light True live Rgb(12, 116, 64)
+Light True warn Rgb(168, 71, 0)
+Light True error Rgb(200, 30, 30)
+Light True series0 Rgb(11, 99, 216)
+Light True series1 Rgb(224, 70, 127)
+Light True series2 Rgb(214, 117, 0)
+Light True series3 Rgb(34, 165, 95)
+Light True series4 Rgb(139, 92, 246)
+Light True series5 Rgb(30, 79, 168)
+Light True series6 Rgb(160, 102, 27)
+Light True series7 Rgb(135, 146, 162)
+Light True usage0 Rgb(34, 181, 102)
+Light True usage50 Rgb(240, 180, 0)
+Light True usage60 Rgb(240, 180, 0)
+Light True usage70 Rgb(245, 130, 31)
+Light True usage80 Rgb(245, 130, 31)
+Light True usage90 Rgb(229, 56, 59)
+Light True usage95 Rgb(229, 56, 59)
+Light True usage100 Rgb(229, 56, 59)
+Light True usage_text0 Rgb(12, 116, 64)
+Light True usage_text50 Rgb(133, 96, 0)
+Light True usage_text60 Rgb(133, 96, 0)
+Light True usage_text70 Rgb(168, 71, 0)
+Light True usage_text80 Rgb(168, 71, 0)
+Light True usage_text90 Rgb(200, 30, 30)
+Light True usage_text95 Rgb(200, 30, 30)
+Light True usage_text100 Rgb(200, 30, 30)
+Light Ansi256 bg Indexed(255)
+Light Ansi256 surface Indexed(231)
+Light Ansi256 panel Indexed(231)
+Light Ansi256 fg Indexed(235)
+Light Ansi256 title Indexed(235)
+Light Ansi256 hi Indexed(26)
+Light Ansi256 on_hi Indexed(231)
 Light Ansi256 sel_bg Indexed(189)
-Light Ansi256 sel_fg Black
-Light Ansi256 inactive Gray
-Light Ansi256 border Gray
-Light Ansi256 track Gray
-Light Ansi256 live Green
+Light Ansi256 sel_fg Indexed(235)
+Light Ansi256 inactive Indexed(60)
+Light Ansi256 border Indexed(252)
+Light Ansi256 track Indexed(254)
+Light Ansi256 live Indexed(29)
 Light Ansi256 warn Indexed(130)
-Light Ansi256 error Red
-Light Ansi256 series0 Blue
-Light Ansi256 series1 Indexed(130)
-Light Ansi256 series2 Magenta
-Light Ansi256 series3 Green
-Light Ansi256 series4 Red
-Light Ansi256 series5 Cyan
-Light Ansi256 series6 DarkGray
-Light Ansi256 series7 Indexed(100)
-Light Ansi256 usage0 Green
-Light Ansi256 usage50 Indexed(130)
-Light Ansi256 usage60 Indexed(130)
-Light Ansi256 usage70 Magenta
-Light Ansi256 usage80 Magenta
-Light Ansi256 usage90 Red
-Light Ansi256 usage95 Red
-Light Ansi256 usage100 Red
+Light Ansi256 error Indexed(160)
+Light Ansi256 series0 Indexed(26)
+Light Ansi256 series1 Indexed(168)
+Light Ansi256 series2 Indexed(172)
+Light Ansi256 series3 Indexed(35)
+Light Ansi256 series4 Indexed(99)
+Light Ansi256 series5 Indexed(25)
+Light Ansi256 series6 Indexed(130)
+Light Ansi256 series7 Indexed(103)
+Light Ansi256 usage0 Indexed(35)
+Light Ansi256 usage50 Indexed(214)
+Light Ansi256 usage60 Indexed(214)
+Light Ansi256 usage70 Indexed(208)
+Light Ansi256 usage80 Indexed(208)
+Light Ansi256 usage90 Indexed(167)
+Light Ansi256 usage95 Indexed(167)
+Light Ansi256 usage100 Indexed(167)
+Light Ansi256 usage_text0 Indexed(29)
+Light Ansi256 usage_text50 Indexed(94)
+Light Ansi256 usage_text60 Indexed(94)
+Light Ansi256 usage_text70 Indexed(130)
+Light Ansi256 usage_text80 Indexed(130)
+Light Ansi256 usage_text90 Indexed(160)
+Light Ansi256 usage_text95 Indexed(160)
+Light Ansi256 usage_text100 Indexed(160)
 Light Ansi16 bg Reset
 Light Ansi16 surface Reset
+Light Ansi16 panel Reset
 Light Ansi16 fg Reset
 Light Ansi16 title Reset
 Light Ansi16 hi Blue
@@ -660,8 +794,17 @@ Light Ansi16 usage80 Magenta
 Light Ansi16 usage90 Red
 Light Ansi16 usage95 Red
 Light Ansi16 usage100 Red
+Light Ansi16 usage_text0 Green
+Light Ansi16 usage_text50 Red
+Light Ansi16 usage_text60 Red
+Light Ansi16 usage_text70 Magenta
+Light Ansi16 usage_text80 Magenta
+Light Ansi16 usage_text90 Red
+Light Ansi16 usage_text95 Red
+Light Ansi16 usage_text100 Red
 Mono True bg Reset
 Mono True surface Reset
+Mono True panel Reset
 Mono True fg Reset
 Mono True title Reset
 Mono True hi Reset
@@ -690,8 +833,17 @@ Mono True usage80 Reset
 Mono True usage90 Reset
 Mono True usage95 Reset
 Mono True usage100 Reset
+Mono True usage_text0 Reset
+Mono True usage_text50 Reset
+Mono True usage_text60 Reset
+Mono True usage_text70 Reset
+Mono True usage_text80 Reset
+Mono True usage_text90 Reset
+Mono True usage_text95 Reset
+Mono True usage_text100 Reset
 Mono Ansi256 bg Reset
 Mono Ansi256 surface Reset
+Mono Ansi256 panel Reset
 Mono Ansi256 fg Reset
 Mono Ansi256 title Reset
 Mono Ansi256 hi Reset
@@ -720,8 +872,17 @@ Mono Ansi256 usage80 Reset
 Mono Ansi256 usage90 Reset
 Mono Ansi256 usage95 Reset
 Mono Ansi256 usage100 Reset
+Mono Ansi256 usage_text0 Reset
+Mono Ansi256 usage_text50 Reset
+Mono Ansi256 usage_text60 Reset
+Mono Ansi256 usage_text70 Reset
+Mono Ansi256 usage_text80 Reset
+Mono Ansi256 usage_text90 Reset
+Mono Ansi256 usage_text95 Reset
+Mono Ansi256 usage_text100 Reset
 Mono Ansi16 bg Reset
 Mono Ansi16 surface Reset
+Mono Ansi16 panel Reset
 Mono Ansi16 fg Reset
 Mono Ansi16 title Reset
 Mono Ansi16 hi Reset
@@ -750,6 +911,14 @@ Mono Ansi16 usage80 Reset
 Mono Ansi16 usage90 Reset
 Mono Ansi16 usage95 Reset
 Mono Ansi16 usage100 Reset
+Mono Ansi16 usage_text0 Reset
+Mono Ansi16 usage_text50 Reset
+Mono Ansi16 usage_text60 Reset
+Mono Ansi16 usage_text70 Reset
+Mono Ansi16 usage_text80 Reset
+Mono Ansi16 usage_text90 Reset
+Mono Ansi16 usage_text95 Reset
+Mono Ansi16 usage_text100 Reset
 ";
 
     #[test]
@@ -792,7 +961,7 @@ Mono Ansi16 usage100 Reset
         let actual = color_table();
 
         // Assert
-        let slots = 14 + SERIES + USAGE_SAMPLES.len();
+        let slots = 15 + SERIES + 2 * USAGE_SAMPLES.len();
         assert_eq!(expected.len(), slots * Theme::ALL.len() * DEPTHS.len());
         assert_eq!(actual.len(), expected.len());
         for (actual, expected) in actual.iter().zip(expected) {

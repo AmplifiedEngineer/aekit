@@ -10,7 +10,8 @@
 //! is also shown by words and glyphs. The `safe` theme puts the Okabe and Ito
 //! (2008) color universal design palette on the same ground, for common color
 //! vision differences. The `spectrum` theme blends the usage color along the
-//! HSV hue wheel from green to red.
+//! HSV hue wheel from green to red. The `light` theme draws white panels on a
+//! gray page, and keeps bright colors for fills and darker ones for text.
 
 /// A color as hue (0 to 360 degrees), saturation and value (0 to 100 percent).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -199,6 +200,8 @@ pub struct Palette {
     pub bg: Ink,
     /// The ground of a window over the screen, a step above `bg`.
     pub surface: Ink,
+    /// The ground of a panel, which can stand out from `bg`.
+    pub panel: Ink,
     pub fg: Ink,
     pub title: Ink,
     /// The accent: the focused panel, the keys and the plain chart bars.
@@ -218,6 +221,10 @@ pub struct Palette {
     pub error: Ink,
     /// The burn-up line and fill by percent of the limit.
     pub usage: Usage,
+    /// [`Palette::usage`] for text, which needs more contrast than a fill.
+    pub usage_text: Usage,
+    /// How much of its own color, in percent, stands behind a dotted fill.
+    pub wash: u8,
     /// One color per series, for what is told apart by name (a model).
     pub series: [Ink; SERIES],
 }
@@ -297,6 +304,7 @@ impl Theme {
                 mono: false,
                 bg: ink(hex(0x101216)),
                 surface: ink(hex(0x1a1e26)),
+                panel: ink(hex(0x101216)),
                 fg: ink(TEXT),
                 title: ink(TEXT),
                 hi: ink(ACCENT),
@@ -310,6 +318,8 @@ impl Theme {
                 warn: ink(AMBER),
                 error: ink(RED),
                 usage: Usage::Steps([ink(GREEN), ink(YELLOW), ink(AMBER), ink(RED)]),
+                usage_text: Usage::Steps([ink(GREEN), ink(YELLOW), ink(AMBER), ink(RED)]),
+                wash: 0,
                 series: [
                     ink(ACCENT),
                     ink(hex(0xf58fb7)),
@@ -333,6 +343,12 @@ impl Theme {
                     Hsv::new(30, 90, 95),
                     Hsv::new(0, 65, 100),
                 ]),
+                usage_text: Usage::Smooth([
+                    Hsv::new(130, 85, 75),
+                    Hsv::new(55, 85, 95),
+                    Hsv::new(30, 90, 95),
+                    Hsv::new(0, 65, 100),
+                ]),
                 ..Theme::Standard.palette(depth)
             },
             Theme::Safe => Palette {
@@ -345,6 +361,12 @@ impl Theme {
                 // Okabe and Ito bluish green, yellow, orange and vermillion
                 // as HSV stops, so the blend stays on safe hues.
                 usage: Usage::Smooth([
+                    Hsv::new(164, 100, 62),
+                    Hsv::new(56, 72, 94),
+                    Hsv::new(41, 100, 90),
+                    Hsv::new(26, 100, 84),
+                ]),
+                usage_text: Usage::Smooth([
                     Hsv::new(164, 100, 62),
                     Hsv::new(56, 72, 94),
                     Hsv::new(41, 100, 90),
@@ -367,6 +389,7 @@ impl Theme {
                 mono: false,
                 bg: Ink::Default,
                 surface: Ink::Default,
+                panel: Ink::Default,
                 fg: Ink::Default,
                 title: Ink::Default,
                 hi: Ink::Named(Ansi::Cyan),
@@ -385,6 +408,13 @@ impl Theme {
                     Ink::Named(Ansi::LightRed),
                     Ink::Named(Ansi::Red),
                 ]),
+                usage_text: Usage::Steps([
+                    Ink::Named(Ansi::Green),
+                    Ink::Named(Ansi::Yellow),
+                    Ink::Named(Ansi::LightRed),
+                    Ink::Named(Ansi::Red),
+                ]),
+                wash: 0,
                 series: [
                     Ink::Named(Ansi::Cyan),
                     Ink::Named(Ansi::Yellow),
@@ -394,6 +424,48 @@ impl Theme {
                     Ink::Named(Ansi::LightBlue),
                     Ink::Named(Ansi::LightMagenta),
                     Ink::Named(Ansi::LightGreen),
+                ],
+            },
+            Theme::Light if depth != ColorDepth::Ansi16 => Palette {
+                depth,
+                mono: false,
+                bg: ink(hex(0xe8ecf2)),
+                panel: ink(hex(0xffffff)),
+                surface: ink(hex(0xffffff)),
+                fg: ink(hex(0x1b2130)),
+                title: ink(hex(0x1b2130)),
+                hi: ink(hex(0x0b63d8)),
+                on_hi: ink(hex(0xffffff)),
+                sel_bg: ink(hex(0xdbe7fc)),
+                sel_fg: ink(hex(0x1b2130)),
+                inactive: ink(hex(0x5a6575)),
+                border: ink(hex(0xc9d1dd)),
+                track: ink(hex(0xdfe5ed)),
+                live: ink(hex(0x0c7440)),
+                warn: ink(hex(0xa84700)),
+                error: ink(hex(0xc81e1e)),
+                usage: Usage::Steps([
+                    ink(hex(0x22b566)),
+                    ink(hex(0xf0b400)),
+                    ink(hex(0xf5821f)),
+                    ink(hex(0xe5383b)),
+                ]),
+                usage_text: Usage::Steps([
+                    ink(hex(0x0c7440)),
+                    ink(hex(0x856000)),
+                    ink(hex(0xa84700)),
+                    ink(hex(0xc81e1e)),
+                ]),
+                wash: 20,
+                series: [
+                    ink(hex(0x0b63d8)),
+                    ink(hex(0xe0467f)),
+                    ink(hex(0xd67500)),
+                    ink(hex(0x22a55f)),
+                    ink(hex(0x8b5cf6)),
+                    ink(hex(0x1e4fa8)),
+                    ink(hex(0xa0661b)),
+                    ink(hex(0x8792a2)),
                 ],
             },
             // Bright colors vanish on a white ground, so use the dark ones.
@@ -408,6 +480,12 @@ impl Theme {
                 track: Ink::Named(Ansi::Gray),
                 warn: ink(Rgb(160, 100, 0)),
                 usage: Usage::Steps([
+                    Ink::Named(Ansi::Green),
+                    ink(Rgb(160, 100, 0)),
+                    Ink::Named(Ansi::Magenta),
+                    Ink::Named(Ansi::Red),
+                ]),
+                usage_text: Usage::Steps([
                     Ink::Named(Ansi::Green),
                     ink(Rgb(160, 100, 0)),
                     Ink::Named(Ansi::Magenta),
@@ -438,6 +516,7 @@ impl Theme {
                 warn: Ink::Default,
                 error: Ink::Default,
                 usage: Usage::Steps([Ink::Default; 4]),
+                usage_text: Usage::Steps([Ink::Default; 4]),
                 series: [Ink::Default; SERIES],
                 ..Theme::Dark.palette(depth)
             },
@@ -449,6 +528,32 @@ impl Palette {
     /// The usage ink at `pct` percent of the limit.
     pub fn usage_ink(&self, pct: f64) -> Ink {
         self.usage.at(pct)
+    }
+
+    /// The ink of a text that names `pct` percent of the limit.
+    pub fn usage_text_ink(&self, pct: f64) -> Ink {
+        self.usage_text.at(pct)
+    }
+
+    /// The ground behind a dotted fill of `over` on a panel. `None` when the
+    /// theme has no wash, or a color of the terminal that cannot be mixed.
+    pub fn wash_of(&self, over: Ink) -> Option<Ink> {
+        let (Ink::Rgb(ground), Ink::Rgb(over)) = (self.panel, over) else {
+            return None;
+        };
+        if self.wash == 0 {
+            return None;
+        }
+        let part = f64::from(self.wash) / 100.0;
+        let mix = |g: u8, o: u8| {
+            let g = f64::from(g);
+            (g + (f64::from(o) - g) * part).round() as u8
+        };
+        Some(ink(Rgb(
+            mix(ground.0, over.0),
+            mix(ground.1, over.1),
+            mix(ground.2, over.2),
+        )))
     }
 }
 
@@ -566,6 +671,32 @@ mod tests {
     }
 
     #[test]
+    fn only_the_light_theme_washes_the_ground_of_a_fill() {
+        let light = Theme::Light.palette(ColorDepth::True);
+        let black = ink(Rgb(0, 0, 0));
+
+        assert_eq!(light.wash_of(black), Some(ink(gray(204))));
+        assert_eq!(light.wash_of(Ink::Default), None);
+        for theme in [Theme::Standard, Theme::Dark, Theme::Mono] {
+            assert_eq!(theme.palette(ColorDepth::True).wash_of(black), None);
+        }
+        assert_eq!(
+            Theme::Light.palette(ColorDepth::Ansi16).wash_of(black),
+            None
+        );
+    }
+
+    #[test]
+    fn the_light_theme_keeps_the_colors_of_the_terminal_in_16_colors() {
+        let p = Theme::Light.palette(ColorDepth::Ansi16);
+
+        assert_eq!(
+            (p.bg, p.panel, p.hi),
+            (Ink::Default, Ink::Default, Ink::Named(Ansi::Blue))
+        );
+    }
+
+    #[test]
     fn the_spectrum_theme_is_opt_in_and_a_full_cycle_returns_to_the_default() {
         assert_ne!(Theme::default(), Theme::Spectrum);
         assert_eq!(Theme::parse("spectrum"), Some(Theme::Spectrum));
@@ -630,8 +761,8 @@ mod tests {
         use crate::a11y::{confusable, contrast, rgb_of, NON_TEXT_CONTRAST, TEXT_CONTRAST};
 
         /// The themes that set every color themselves, on their own ground.
-        fn full_color() -> [(&'static str, Palette); 3] {
-            [Theme::Standard, Theme::Spectrum, Theme::Safe]
+        fn full_color() -> [(&'static str, Palette); 4] {
+            [Theme::Standard, Theme::Spectrum, Theme::Safe, Theme::Light]
                 .map(|t| (t.name(), t.palette(ColorDepth::True)))
         }
 
@@ -642,7 +773,7 @@ mod tests {
         #[test]
         fn text_roles_meet_the_text_contrast_on_the_screen_and_on_a_window() {
             for (theme, p) in full_color() {
-                for ground in [p.bg, p.surface] {
+                for ground in [p.bg, p.surface, p.panel] {
                     for (name, ink) in [
                         ("fg", p.fg),
                         ("title", p.title),
@@ -676,9 +807,19 @@ mod tests {
         fn every_series_meets_the_non_text_contrast() {
             for (theme, p) in full_color() {
                 for ink in p.series {
-                    let ratio = contrast(rgb_of(ink), rgb_of(p.bg));
+                    let ratio = contrast(rgb_of(ink), rgb_of(p.panel));
                     assert!(ratio >= NON_TEXT_CONTRAST, "{theme}: {ink:?} is {ratio:.2}");
                 }
+            }
+        }
+
+        #[test]
+        fn a_usage_figure_meets_the_text_contrast_where_the_theme_darkens_it() {
+            let p = Theme::Light.palette(ColorDepth::True);
+            for pct in [0.0, 50.0, 70.0, 90.0] {
+                assert_ne!(p.usage_text_ink(pct), p.usage_ink(pct));
+                let ratio = contrast(rgb_of(p.usage_text_ink(pct)), rgb_of(p.panel));
+                assert!(ratio >= TEXT_CONTRAST, "{pct}% is {ratio:.2}");
             }
         }
 
