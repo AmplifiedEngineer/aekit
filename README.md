@@ -43,6 +43,10 @@ The themes are `default`, `spectrum`, `safe`, `dark`, `light`, `contrast` and `m
 
 Every full color theme meets WCAG 2.2 level AA: 4.5:1 for text (SC 1.4.3) and 3:1 for chart colors (SC 1.4.11). The `contrast` theme meets level AAA for text, 7:1 on the screen, on a window and on a panel (SC 1.4.6). Non-text contrast has no AAA level, so its chart colors stay at 3:1. With 16 colors it keeps the colors of the terminal, like `dark`, and so makes no contrast promise. `aekit::a11y::meets` checks a pair of colors against either level.
 
+`light` draws white panels on a gray page and paints its own ground. With 16 colors it keeps the colors of the terminal, like `dark`.
+
+Use `usage_ink` for a fill and `usage_text_ink` for a figure: a bright yellow reads well as a bar and badly as text. Paint a panel with `panel`, and a dotted fill over `wash_of` when it gives a color.
+
 ## Widgets
 
 <picture>
@@ -126,11 +130,7 @@ These rules are always on and have no switch. Highlighted and Markdown text has 
 
 `cargo run --example panel --all-features` and `cargo run --example charts --all-features` print a panel and two charts to stdout, with no terminal needed. `cargo bench --bench render --features markdown` times the hot paths.
 
-The pictures in this file are drawn from the real widgets in the `dark` and `light` themes. Run `cargo run --example screenshots --all-features` to draw them again, and the tests fail when a picture is out of date.
-
-`light` draws white panels on a gray page and paints its own ground. With 16 colors it keeps the colors of the terminal, like `dark`.
-
-Use `usage_ink` for a fill and `usage_text_ink` for a figure: a bright yellow reads well as a bar and badly as text. Paint a panel with `panel`, and a dotted fill over `wash_of` when it gives a color.
+The pictures in this file are drawn from the real widgets in the `dark` and `light` themes. Run `cargo run --example screenshots --all-features` to draw them again, and `cargo test --examples --all-features` fails when a picture is out of date.
 
 ## License
 

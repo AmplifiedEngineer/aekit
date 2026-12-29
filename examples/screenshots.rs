@@ -315,22 +315,46 @@ fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
-/// One run of same-styled text on a row: first cell, cell count, fill, text, bold.
-type Run = Option<(u16, u16, String, String, bool)>;
+/// One run of same-styled text on a row.
+struct TextRun {
+    x: u16,
+    cells: u16,
+    fill: String,
+    body: String,
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    strike: bool,
+}
+
+type Run = Option<TextRun>;
 
 fn flush(run: &mut Run, top: f64, out: &mut String) {
-    if let Some((x, cells, fill, body, bold)) = run.take() {
-        let weight = if bold { " font-weight=\"700\"" } else { "" };
+    if let Some(r) = run.take() {
+        let mut style = String::new();
+        if r.bold {
+            style.push_str(" font-weight=\"700\"");
+        }
+        if r.italic {
+            style.push_str(" font-style=\"italic\"");
+        }
+        let lines = [(r.underline, "underline"), (r.strike, "line-through")];
+        let decor: Vec<&str> = lines.iter().filter(|l| l.0).map(|l| l.1).collect();
+        if !decor.is_empty() {
+            let _ = write!(style, " text-decoration=\"{}\"", decor.join(" "));
+        }
         let _ = write!(
             out,
-            "<text x=\"{:.1}\" y=\"{:.1}\" fill=\"{fill}\" textLength=\"{:.1}\" \
-             lengthAdjust=\"spacingAndGlyphs\"{weight}>{}</text>",
-            MARGIN + f64::from(x) * CELL_W,
+            "<text x=\"{:.1}\" y=\"{:.1}\" fill=\"{}\" textLength=\"{:.1}\" \
+             lengthAdjust=\"spacingAndGlyphs\"{style}>{}</text>",
+            MARGIN + f64::from(r.x) * CELL_W,
             top + BASELINE,
-            f64::from(cells) * CELL_W,
-            escape(&body)
+            r.fill,
+            f64::from(r.cells) * CELL_W,
+            escape(&r.body)
         );
     }
 }
@@ -351,7 +375,8 @@ fn rect(out: &mut String, x: u16, top: f64, part: (u8, u8, u8, u8), fill: &str) 
 fn render_row(buf: &Buffer, y: u16, ground: &Ground, out: &mut String) {
     let top = MARGIN + f64::from(y) * CELL_H;
     let mut run: Run = None;
-    for x in 0..buf.area.width {
+    let mut x = 0;
+    while x < buf.area.width {
         let cell = &buf[(x, y)];
         let (fill, paper) = if cell.modifier.contains(Modifier::REVERSED) {
             (ground.paper(cell.bg), ground.fill(cell.fg))
@@ -359,9 +384,13 @@ fn render_row(buf: &Buffer, y: u16, ground: &Ground, out: &mut String) {
             (ground.fill(cell.fg), ground.paper(cell.bg))
         };
         let symbol = cell.symbol();
+        // A wide glyph covers the cells after it, which hold no text of their own.
+        let width = u16::try_from(Span::raw(symbol).width().max(1)).unwrap_or(1);
         if paper != ground.bg {
             flush(&mut run, top, out);
-            rect(out, x, top, (0, 0, 8, 8), &paper);
+            for dx in 0..width {
+                rect(out, x + dx, top, (0, 0, 8, 8), &paper);
+            }
         }
         if let Some(part) = block(symbol) {
             flush(&mut run, top, out);
@@ -369,18 +398,35 @@ fn render_row(buf: &Buffer, y: u16, ground: &Ground, out: &mut String) {
         } else if symbol.trim().is_empty() {
             flush(&mut run, top, out);
         } else {
-            let bold = cell.modifier.contains(Modifier::BOLD);
+            let has = |m| cell.modifier.contains(m);
+            let (bold, italic) = (has(Modifier::BOLD), has(Modifier::ITALIC));
+            let (underline, strike) = (has(Modifier::UNDERLINED), has(Modifier::CROSSED_OUT));
             match &mut run {
-                Some((rx, rc, rf, body, rb)) if *rf == fill && *rb == bold && *rx + *rc == x => {
-                    body.push_str(symbol);
-                    *rc += 1;
+                Some(r)
+                    if r.fill == fill
+                        && (r.bold, r.italic, r.underline, r.strike)
+                            == (bold, italic, underline, strike)
+                        && r.x + r.cells == x =>
+                {
+                    r.body.push_str(symbol);
+                    r.cells += width;
                 }
                 _ => {
                     flush(&mut run, top, out);
-                    run = Some((x, 1, fill, symbol.to_string(), bold));
+                    run = Some(TextRun {
+                        x,
+                        cells: width,
+                        fill,
+                        body: symbol.to_string(),
+                        bold,
+                        italic,
+                        underline,
+                        strike,
+                    });
                 }
             }
         }
+        x += width;
     }
     flush(&mut run, top, out);
 }
@@ -393,7 +439,8 @@ fn render_svg(buf: &Buffer, ground: &Ground, label: &str) -> String {
     let _ = writeln!(
         out,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" \
-         viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"{label}\">"
+         viewBox=\"0 0 {width} {height}\" role=\"img\" aria-label=\"{}\">",
+        escape(label)
     );
     let _ = writeln!(
         out,
@@ -476,6 +523,18 @@ mod tests {
                 );
             }
         }
+        let names = |dir: &Path| -> std::collections::BTreeSet<String> {
+            std::fs::read_dir(dir)
+                .expect("read pictures dir")
+                .filter_map(|e| e.ok()?.file_name().into_string().ok())
+                .filter(|n| n.ends_with(".svg"))
+                .collect()
+        };
+        assert_eq!(
+            names(&temp),
+            names(&images_dir()),
+            "docs/images holds a stale or missing picture; run `cargo run --example screenshots --all-features`"
+        );
         let _ = std::fs::remove_dir_all(&temp);
     }
 }
