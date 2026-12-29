@@ -50,6 +50,14 @@ impl Level {
             Level::Aaa => TEXT_CONTRAST_AAA,
         }
     }
+
+    /// The least contrast ratio that large text needs at this level.
+    pub fn large_text_contrast(self) -> f64 {
+        match self {
+            Level::Aa => NON_TEXT_CONTRAST,
+            Level::Aaa => LARGE_TEXT_CONTRAST_AAA,
+        }
+    }
 }
 
 /// Whether text of `fg` on `bg` meets `level`.
@@ -170,5 +178,11 @@ mod tests {
     fn each_level_names_its_text_contrast() {
         assert_eq!(Level::Aa.text_contrast(), TEXT_CONTRAST);
         assert_eq!(Level::Aaa.text_contrast(), TEXT_CONTRAST_AAA);
+    }
+
+    #[test]
+    fn each_level_names_its_large_text_contrast() {
+        assert_eq!(Level::Aa.large_text_contrast(), 3.0);
+        assert_eq!(Level::Aaa.large_text_contrast(), LARGE_TEXT_CONTRAST_AAA);
     }
 }

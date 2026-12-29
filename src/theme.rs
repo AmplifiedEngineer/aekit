@@ -542,7 +542,7 @@ impl Theme {
                 title: ink(hex(0xffffff)),
                 hi: ink(hex(0x5cc8ff)),
                 on_hi: ink(hex(0x000000)),
-                sel_bg: ink(hex(0x1c2c4a)),
+                sel_bg: ink(hex(0x101c33)),
                 sel_fg: ink(hex(0xffffff)),
                 inactive: ink(hex(0xb3b3b3)),
                 border: ink(hex(0x7a7a7a)),
@@ -851,7 +851,7 @@ mod tests {
         /// Every text role with the ground it is drawn on.
         fn text_pairs(p: &Palette) -> Vec<(&'static str, Ink, Ink)> {
             let mut pairs = Vec::new();
-            for ground in [p.bg, p.surface, p.panel] {
+            for ground in [p.bg, p.surface, p.panel, p.sel_bg] {
                 for (name, ink) in [
                     ("fg", p.fg),
                     ("title", p.title),
@@ -932,7 +932,7 @@ mod tests {
 
         const MISSES_STANDARD: &[&str] = &["error", "inactive", "usage_text"];
         const MISSES_SPECTRUM: &[&str] = &["error", "inactive", "live", "usage_text", "warn"];
-        const MISSES_SAFE: &[&str] = &["error", "inactive", "live", "usage_text"];
+        const MISSES_SAFE: &[&str] = &["error", "hi", "inactive", "live", "usage_text", "warn"];
         const MISSES_LIGHT: &[&str] = &[
             "error",
             "hi",

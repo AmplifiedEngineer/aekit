@@ -140,7 +140,7 @@ impl PaletteExt for Palette {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::a11y::{contrast, NON_TEXT_CONTRAST, TEXT_CONTRAST};
+    use crate::a11y::{contrast, meets, Level, NON_TEXT_CONTRAST, TEXT_CONTRAST};
     use crate::theme::{Theme, SERIES};
 
     const fn gray(v: u8) -> Rgb {
@@ -809,7 +809,7 @@ Contrast True fg Rgb(255, 255, 255)
 Contrast True title Rgb(255, 255, 255)
 Contrast True hi Rgb(92, 200, 255)
 Contrast True on_hi Rgb(0, 0, 0)
-Contrast True sel_bg Rgb(28, 44, 74)
+Contrast True sel_bg Rgb(16, 28, 51)
 Contrast True sel_fg Rgb(255, 255, 255)
 Contrast True inactive Rgb(179, 179, 179)
 Contrast True border Rgb(122, 122, 122)
@@ -848,7 +848,7 @@ Contrast Ansi256 fg Indexed(231)
 Contrast Ansi256 title Indexed(231)
 Contrast Ansi256 hi Indexed(81)
 Contrast Ansi256 on_hi Indexed(16)
-Contrast Ansi256 sel_bg Indexed(236)
+Contrast Ansi256 sel_bg Indexed(234)
 Contrast Ansi256 sel_fg Indexed(231)
 Contrast Ansi256 inactive Indexed(249)
 Contrast Ansi256 border Indexed(243)
@@ -1166,6 +1166,33 @@ Mono Ansi16 usage_text100 Reset
         for ink in p.series {
             assert!(contrast(back(ink), bg) >= NON_TEXT_CONTRAST, "{ink:?}");
         }
+    }
+
+    #[test]
+    fn the_contrast_theme_keeps_the_enhanced_contrast_in_256_colors() {
+        // Arrange
+        let p = Theme::Contrast.palette(ColorDepth::Ansi256);
+        let back = |ink: Ink| match p.color(ink) {
+            Color::Indexed(i) => indexed_rgb(i),
+            other => panic!("expected an indexed color, got {other:?}"),
+        };
+
+        let mut pairs = vec![(p.sel_fg, p.sel_bg), (p.on_hi, p.hi)];
+        for ground in [p.bg, p.surface, p.panel, p.sel_bg] {
+            let roles = [p.fg, p.title, p.inactive, p.hi, p.warn, p.error, p.live];
+            pairs.extend(roles.map(|ink| (ink, ground)));
+            pairs.extend(USAGE_SAMPLES.map(|pct| (p.usage_text_ink(pct), ground)));
+        }
+
+        // Act
+        let misses: Vec<String> = pairs
+            .into_iter()
+            .filter(|(ink, ground)| !meets(Level::Aaa, back(*ink), back(*ground)))
+            .map(|(ink, ground)| format!("{ink:?} on {ground:?}"))
+            .collect();
+
+        // Assert
+        assert_eq!(misses, Vec::<String>::new());
     }
 
     /// The xterm value of a 256 color index of 16 or more.
