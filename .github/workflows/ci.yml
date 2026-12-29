@@ -137,7 +137,10 @@ jobs:
 
       # Every feature must build alone, and the neutral core must build with none.
       - name: cargo hack
-        run: cargo hack --each-feature check --locked
+        run: cargo hack --each-feature check --locked --all-targets
+
+      - name: examples
+        run: cargo test --locked --examples --all-features
 
       - name: no default features
         run: cargo check --locked --no-default-features
