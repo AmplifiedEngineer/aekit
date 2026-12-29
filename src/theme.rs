@@ -11,7 +11,8 @@
 //! (2008) color universal design palette on the same ground, for common color
 //! vision differences. The `spectrum` theme blends the usage color along the
 //! HSV hue wheel from green to red. The `light` theme draws white panels on a
-//! gray page, and keeps bright colors for fills and darker ones for text.
+//! gray page, and keeps bright colors for fills and darker ones for text. The `contrast` theme
+//! puts every text role at WCAG 2.2 level AAA (7:1) on a black ground.
 
 /// A color as hue (0 to 360 degrees), saturation and value (0 to 100 percent).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -133,6 +134,8 @@ pub enum Theme {
     Safe,
     Dark,
     Light,
+    /// Text at WCAG 2.2 level AAA (7:1) on a black ground. Opt-in.
+    Contrast,
     Mono,
 }
 
@@ -266,18 +269,27 @@ const YELLOW: Rgb = hex(0xd8dc5a);
 const AMBER: Rgb = hex(0xffb547);
 const RED: Rgb = hex(0xff6b5e);
 
+/// The usage inks of the `contrast` theme: green, yellow, orange, red.
+const CONTRAST_USAGE: [Ink; 4] = [
+    ink(hex(0x3ddc97)),
+    ink(hex(0xf0e442)),
+    ink(hex(0xffa94d)),
+    ink(hex(0xff8a5c)),
+];
+
 const fn ink(rgb: Rgb) -> Ink {
     Ink::Rgb(rgb)
 }
 
 impl Theme {
     /// Every theme, in the order `next` visits them.
-    pub const ALL: [Theme; 6] = [
+    pub const ALL: [Theme; 7] = [
         Theme::Standard,
         Theme::Spectrum,
         Theme::Safe,
         Theme::Dark,
         Theme::Light,
+        Theme::Contrast,
         Theme::Mono,
     ];
 
@@ -287,7 +299,8 @@ impl Theme {
             Theme::Spectrum => Theme::Safe,
             Theme::Safe => Theme::Dark,
             Theme::Dark => Theme::Light,
-            Theme::Light => Theme::Mono,
+            Theme::Light => Theme::Contrast,
+            Theme::Contrast => Theme::Mono,
             Theme::Mono => Theme::Standard,
         }
     }
@@ -299,6 +312,7 @@ impl Theme {
             Theme::Safe => "safe",
             Theme::Dark => "dark",
             Theme::Light => "light",
+            Theme::Contrast => "contrast",
             Theme::Mono => "mono",
         }
     }
@@ -516,6 +530,30 @@ impl Theme {
                 ],
                 ..Theme::Dark.palette(depth)
             },
+            // Too few colors to keep 7:1, so the terminal's own colors.
+            Theme::Contrast if depth == ColorDepth::Ansi16 => Theme::Dark.palette(depth),
+            // Every text role is at least 7:1 on the screen, a window and a
+            // panel (WCAG 2.2 SC 1.4.6). The series come from the `safe` theme.
+            Theme::Contrast => Palette {
+                bg: ink(hex(0x000000)),
+                surface: ink(hex(0x141414)),
+                panel: ink(hex(0x000000)),
+                fg: ink(hex(0xffffff)),
+                title: ink(hex(0xffffff)),
+                hi: ink(hex(0x5cc8ff)),
+                on_hi: ink(hex(0x000000)),
+                sel_bg: ink(hex(0x101c33)),
+                sel_fg: ink(hex(0xffffff)),
+                inactive: ink(hex(0xb3b3b3)),
+                border: ink(hex(0x7a7a7a)),
+                track: ink(hex(0x2a2a2a)),
+                live: ink(hex(0x3ddc97)),
+                warn: ink(hex(0xf0e442)),
+                error: ink(hex(0xff8a5c)),
+                usage: Usage::Steps(CONTRAST_USAGE),
+                usage_text: Usage::Steps(CONTRAST_USAGE),
+                ..Theme::Safe.palette(depth)
+            },
             Theme::Mono => Palette {
                 mono: true,
                 hi: Ink::Default,
@@ -580,6 +618,7 @@ mod tests {
                 Theme::Safe,
                 Theme::Dark,
                 Theme::Light,
+                Theme::Contrast,
                 Theme::Mono,
                 Theme::Standard
             ]
@@ -772,7 +811,9 @@ mod tests {
     /// full severity in linear RGB, compared with CIE76 delta E in CIELAB.
     mod accessibility {
         use super::*;
-        use crate::a11y::{confusable, contrast, rgb_of, NON_TEXT_CONTRAST, TEXT_CONTRAST};
+        use crate::a11y::{
+            confusable, contrast, meets, rgb_of, Level, NON_TEXT_CONTRAST, TEXT_CONTRAST,
+        };
 
         /// The themes that set every color themselves, on their own ground.
         fn full_color() -> [(&'static str, Palette); 4] {
@@ -806,6 +847,101 @@ mod tests {
                 }
             }
         }
+
+        /// Every text role with the ground it is drawn on.
+        fn text_pairs(p: &Palette) -> Vec<(&'static str, Ink, Ink)> {
+            let mut pairs = Vec::new();
+            for ground in [p.bg, p.surface, p.panel, p.sel_bg] {
+                for (name, ink) in [
+                    ("fg", p.fg),
+                    ("title", p.title),
+                    ("inactive", p.inactive),
+                    ("hi", p.hi),
+                    ("warn", p.warn),
+                    ("error", p.error),
+                    ("live", p.live),
+                ] {
+                    pairs.push((name, ink, ground));
+                }
+                for pct in USAGE_PCTS {
+                    pairs.push(("usage_text", p.usage_text_ink(pct), ground));
+                }
+            }
+            pairs.push(("sel_fg", p.sel_fg, p.sel_bg));
+            pairs.push(("on_hi", p.on_hi, p.hi));
+            pairs
+        }
+
+        const USAGE_PCTS: [f64; 8] = [0.0, 50.0, 60.0, 70.0, 80.0, 90.0, 95.0, 100.0];
+
+        #[test]
+        fn the_contrast_theme_meets_the_enhanced_contrast_for_every_text_role() {
+            let p = Theme::Contrast.palette(ColorDepth::True);
+            for (name, ink, ground) in text_pairs(&p) {
+                let ratio = contrast(rgb_of(ink), rgb_of(ground));
+                assert!(
+                    meets(Level::Aaa, rgb_of(ink), rgb_of(ground)),
+                    "{name} on {ground:?} is {ratio:.2}"
+                );
+            }
+        }
+
+        #[test]
+        fn the_contrast_theme_keeps_series_and_states_visible_and_apart() {
+            let p = Theme::Contrast.palette(ColorDepth::True);
+            for ink in p.series {
+                for ground in [p.bg, p.surface, p.panel] {
+                    let ratio = contrast(rgb_of(ink), rgb_of(ground));
+                    assert!(ratio >= NON_TEXT_CONTRAST, "{ink:?} is {ratio:.2}");
+                }
+            }
+            assert_eq!(confusable(&p.series.map(rgb_of)), None);
+            let states = [rgb_of(p.warn), rgb_of(p.error), rgb_of(p.live)];
+            assert_eq!(confusable(&states), None);
+        }
+
+        #[test]
+        fn the_contrast_theme_keeps_the_colors_of_the_terminal_in_16_colors() {
+            let p = Theme::Contrast.palette(ColorDepth::Ansi16);
+            assert_eq!(p, Theme::Dark.palette(ColorDepth::Ansi16));
+        }
+
+        /// The names of the text roles that miss the enhanced level, per theme.
+        fn aaa_misses(theme: Theme) -> Vec<&'static str> {
+            let p = theme.palette(ColorDepth::True);
+            let mut misses: Vec<&str> = text_pairs(&p)
+                .into_iter()
+                .filter(|(_, ink, ground)| !meets(Level::Aaa, rgb_of(*ink), rgb_of(*ground)))
+                .map(|(name, ..)| name)
+                .collect();
+            misses.sort_unstable();
+            misses.dedup();
+            misses
+        }
+
+        #[test]
+        fn the_aaa_standing_of_each_theme_is_known() {
+            // Only `contrast` is built for AAA. The others meet AA and are
+            // listed here so that a color change shows up as a diff.
+            assert_eq!(aaa_misses(Theme::Contrast), Vec::<&str>::new());
+            assert_eq!(aaa_misses(Theme::Standard), MISSES_STANDARD);
+            assert_eq!(aaa_misses(Theme::Spectrum), MISSES_SPECTRUM);
+            assert_eq!(aaa_misses(Theme::Safe), MISSES_SAFE);
+            assert_eq!(aaa_misses(Theme::Light), MISSES_LIGHT);
+        }
+
+        const MISSES_STANDARD: &[&str] = &["error", "inactive", "usage_text"];
+        const MISSES_SPECTRUM: &[&str] = &["error", "inactive", "live", "usage_text", "warn"];
+        const MISSES_SAFE: &[&str] = &["error", "hi", "inactive", "live", "usage_text", "warn"];
+        const MISSES_LIGHT: &[&str] = &[
+            "error",
+            "hi",
+            "inactive",
+            "live",
+            "on_hi",
+            "usage_text",
+            "warn",
+        ];
 
         #[test]
         fn the_selected_row_and_the_selected_tab_meet_the_text_contrast() {

@@ -34,7 +34,9 @@ let palette = Theme::Standard.palette(depth);
 let accent = Style::default().fg(palette.color(palette.hi));
 ```
 
-The themes are `default`, `spectrum`, `safe`, `dark`, `light` and `mono`.
+The themes are `default`, `spectrum`, `safe`, `dark`, `light`, `contrast` and `mono`.
+
+Every full color theme meets WCAG 2.2 level AA: 4.5:1 for text (SC 1.4.3) and 3:1 for chart colors (SC 1.4.11). The `contrast` theme meets level AAA for text, 7:1 on the screen, on a window and on a panel (SC 1.4.6). Non-text contrast has no AAA level, so its chart colors stay at 3:1. With 16 colors it keeps the colors of the terminal, like `dark`, and so makes no contrast promise. `aekit::a11y::meets` checks a pair of colors against either level.
 
 ## Widgets
 
