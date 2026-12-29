@@ -22,6 +22,11 @@ The neutral modules `theme`, `a11y`, `highlight`, `fmt` and `mailbox` need no fe
 
 ## Theme and colors
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/themes-dark.svg">
+  <img alt="The main color roles of the six themes" src="docs/images/themes-light.svg">
+</picture>
+
 A `Theme` makes a `Palette` of color roles for a `ColorDepth`. `PaletteExt` turns a role into a ratatui color.
 
 ```rust
@@ -40,6 +45,16 @@ Every full color theme meets WCAG 2.2 level AA: 4.5:1 for text (SC 1.4.3) and 3:
 
 ## Widgets
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.svg">
+  <img alt="A panel with a window over it and key hints" src="docs/images/panel-light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/progress-dark.svg">
+  <img alt="Progress bars that turn from calm to alarming" src="docs/images/progress-light.svg">
+</picture>
+
 `Panel`, `KeyHints`, `Progress` and `Window` live in `aekit::tui::widgets`.
 
 ```rust
@@ -52,6 +67,16 @@ let hints = KeyHints::new(&[("q", "quit")]).line(&palette);
 
 ## Charts
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bar-chart-dark.svg">
+  <img alt="A stacked bar chart with today marked" src="docs/images/bar-chart-light.svg">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/burn-up-dark.svg">
+  <img alt="A burn-up chart with a limit and thresholds" src="docs/images/burn-up-light.svg">
+</picture>
+
 `BarChart` and `BurnUp` in `aekit::tui::charts` draw into the area of a panel through `Widget` on a reference.
 
 ```rust
@@ -63,6 +88,11 @@ frame.render_widget(&chart, area);
 ```
 
 ## Markdown
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/markdown-dark.svg">
+  <img alt="Markdown rows with a highlighted code block" src="docs/images/markdown-light.svg">
+</picture>
 
 With the `markdown` feature, `rows` cuts Markdown into rows of styled pieces that fit a width, and `style` gives each piece its look.
 
@@ -95,6 +125,8 @@ These rules are always on and have no switch. Highlighted and Markdown text has 
 ## Examples
 
 `cargo run --example panel --all-features` and `cargo run --example charts --all-features` print a panel and two charts to stdout, with no terminal needed. `cargo bench --bench render --features markdown` times the hot paths.
+
+The pictures in this file are drawn from the real widgets in the `dark` and `light` themes. Run `cargo run --example screenshots --all-features` to draw them again, and the tests fail when a picture is out of date.
 
 `light` draws white panels on a gray page and paints its own ground. With 16 colors it keeps the colors of the terminal, like `dark`.
 
