@@ -7,14 +7,18 @@
 //! bar takes, which points each bar adds up, the scale and the rows under the
 //! plot.
 
+mod draw;
 mod layout;
 
+pub use draw::PATTERNS;
 pub use layout::{BarLayout, XLabel};
 
 use ratatui::layout::Rect;
+use ratatui::style::Style;
 use ratatui::text::Line;
 
 use crate::fmt;
+use crate::theme::{ColorDepth, Palette, Theme};
 
 /// One layer of a stacked bar: a part of the point's value.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -78,7 +82,8 @@ type Footer<'a> = Box<dyn Fn(&BarLayout, u16) -> Line<'static> + 'a>;
 /// gives the row of labels under the bars, [`sub_label`] a row of labels
 /// between the plot and those, and [`footer`] a line at the bottom. When the
 /// panel is short, rows are dropped from the least useful: sub labels, the
-/// footer, then the x labels.
+/// footer, then the x labels. Drawn through [`Widget`](ratatui::widgets::Widget)
+/// on a reference, into the area of its panel.
 ///
 /// [`x_labels`]: BarChart::x_labels
 /// [`sub_label`]: BarChart::sub_label
@@ -92,6 +97,8 @@ pub struct BarChart<'a> {
     today: Option<usize>,
     stacked: bool,
     cursor: Option<usize>,
+    palette: Palette,
+    today_style: Option<Style>,
 }
 
 impl<'a> BarChart<'a> {
@@ -108,6 +115,8 @@ impl<'a> BarChart<'a> {
             today: None,
             stacked: false,
             cursor: None,
+            palette: Theme::default().palette(ColorDepth::default()),
+            today_style: None,
         }
     }
 
@@ -139,7 +148,8 @@ impl<'a> BarChart<'a> {
     }
 
     /// The line under everything else, given the layout and the columns it
-    /// has. Reserves a row.
+    /// has. Reserves a row. The line's alignment is ignored: it draws from
+    /// the left edge and is cut at the right.
     #[must_use]
     pub fn footer(mut self, footer: impl Fn(&BarLayout, u16) -> Line<'static> + 'a) -> Self {
         self.footer = Some(Box::new(footer));
@@ -167,8 +177,27 @@ impl<'a> BarChart<'a> {
         self
     }
 
+    /// The colors the chart is drawn in. The standard theme in true color
+    /// until set.
+    #[must_use]
+    pub fn palette(mut self, palette: Palette) -> Self {
+        self.palette = palette;
+        self
+    }
+
+    /// How the label of today's bar is drawn. The accent in bold, and
+    /// underlined without color, until set.
+    #[must_use]
+    pub fn today_style(mut self, style: Style) -> Self {
+        self.today_style = Some(style);
+        self
+    }
+
     /// Lays the chart out in `area`, the box of the panel: the chart is
-    /// drawn inside it, and the caller draws the box.
+    /// drawn inside it, and the caller draws the box. A caller using the
+    /// layout next to [`Widget::render`](ratatui::widgets::Widget::render)
+    /// must pass the area render gets after it is cut to the buffer, since
+    /// render lays out `area.intersection(buf.area)`.
     pub fn layout(&self, area: Rect) -> BarLayout {
         layout::lay_out(self, area)
     }

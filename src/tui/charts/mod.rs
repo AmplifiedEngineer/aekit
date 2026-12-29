@@ -8,5 +8,5 @@ mod bars;
 mod dots;
 
 pub use axis::{nice_ceiling, Axis, HALF_ROW, ROW_EIGHTHS};
-pub use bars::{BarChart, BarLayout, BarPoint, Stack, XLabel};
+pub use bars::{BarChart, BarLayout, BarPoint, Stack, XLabel, PATTERNS};
 pub use dots::{braille, line_dots, DotGrid, DOT_COLS};
