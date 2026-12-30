@@ -1,13 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Igor Santos
 # SPDX-License-Identifier: Apache-2.0
 #
-# CI. Rulesets require only the two gates at the end: pr-gate to merge, and release-gate on the
-# commit of a release tag.
+# CI. The shared checks come from AmplifiedEngineer/workflows. Rulesets require only the two gates
+# at the end: pr-gate to merge, and release-gate on the commit of a release tag. Every other job
+# can be renamed, as long as a gate lists it.
 
 name: ci
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
   # Finds breaks that no commit causes, such as a new runner image or a new advisory.
@@ -22,13 +24,6 @@ concurrency:
   # A release tag needs a finished run on its commit, so a push to main is never cancelled.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Incremental data and debug info only slow a build that runs once per job.
-env:
-  CARGO_INCREMENTAL: "0"
-  CARGO_PROFILE_DEV_DEBUG: "0"
-  CARGO_PROFILE_TEST_DEBUG: "0"
-  CARGO_TERM_COLOR: always
-
 jobs:
   changes:
     name: changes
@@ -42,77 +37,53 @@ jobs:
     steps:
       - name: Check what changed
         id: changes
-        uses: AmplifiedEngineer/workflows/ci/changes@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+        uses: AmplifiedEngineer/workflows/ci/changes@v1
 
-  fmt:
-    name: fmt
+  candidate:
+    name: candidate
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      candidate: ${{ steps.candidate.outputs.candidate }}
     steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          egress-policy: audit
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # rust-toolchain.toml pins the version but installs no components.
-      - name: Add rustfmt
-        run: rustup component add rustfmt
+      - name: Look for a published release of this version
+        id: candidate
+        uses: AmplifiedEngineer/workflows/ci/candidate@v1
 
-      - name: cargo fmt
-        run: cargo fmt --all --check
+  fast-checks:
+    name: fast checks
+    permissions:
+      contents: read
+    uses: AmplifiedEngineer/workflows/.github/workflows/fast-checks.yml@v1
 
   test:
-    name: test (${{ matrix.os }})
-    needs: changes
+    name: test
+    needs: [changes, candidate]
     if: needs.changes.outputs.run == 'true'
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
+    uses: AmplifiedEngineer/workflows/.github/workflows/rust-test.yml@v1
+    with:
+      # Every OS and CPU runs on main only, so no pull request waits for macOS or Windows.
+      candidate: ${{ github.ref == 'refs/heads/main' && needs.candidate.outputs.candidate == 'true' }}
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: AmplifiedEngineer/workflows/ci/rust-check@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
-        with:
-          save-cache: ${{ github.ref == 'refs/heads/main' }}
-
-  deny:
-    name: deny
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  osv-scan:
+    name: osv-scan
     permissions:
       contents: read
-    steps:
-      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          egress-policy: audit
+    uses: AmplifiedEngineer/workflows/.github/workflows/osv-scan.yml@v1
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
-        with:
-          tool: cargo-deny
-
-      - name: cargo deny
-        run: cargo deny check
+  zizmor:
+    name: zizmor
+    permissions:
+      contents: read
+    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@v1
 
   features:
     name: features
@@ -153,24 +124,17 @@ jobs:
             exit 1
           fi
 
-  zizmor:
-    name: zizmor
-    permissions:
-      contents: read
-    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
-
   # Both gates need always(): a failed job would skip them, and GitHub counts a skipped check as
   # passed.
-  # test is left out so a merge never waits for a macOS runner. release-gate still needs it.
   pr-gate:
     name: pr-gate
     if: always()
-    needs: [changes, fmt, deny, zizmor, features]
+    needs: [changes, fast-checks, test, zizmor, features]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: AmplifiedEngineer/workflows/ci/gate@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+      - uses: AmplifiedEngineer/workflows/ci/gate@v1
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: "true"
@@ -179,12 +143,12 @@ jobs:
   release-gate:
     name: ${{ github.ref == 'refs/heads/main' && 'release-gate' || 'release-gate (preview)' }}
     if: always()
-    needs: [changes, fmt, deny, zizmor, features, test]
+    needs: [changes, candidate, fast-checks, test, osv-scan, zizmor, features]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: AmplifiedEngineer/workflows/ci/gate@13af6cea8f3f4488539f7e48292a6f3313cbaa1c # v0.9.0
+      - uses: AmplifiedEngineer/workflows/ci/gate@v1
         with:
           needs: ${{ toJSON(needs) }}
           allow-skipped: ${{ github.ref != 'refs/heads/main' }}

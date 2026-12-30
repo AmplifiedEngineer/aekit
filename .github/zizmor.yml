@@ -1,0 +1,6 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "AmplifiedEngineer/*": ref-pin
+        "*": hash-pin
