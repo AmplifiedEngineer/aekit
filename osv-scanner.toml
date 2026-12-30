@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+
+# The same advisory deny.toml ignores. It says chrono is unmaintained and names no vulnerability.
+# chrono comes in through mermaid-text.
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono is unmaintained, with no vulnerability and no fixed version. Pulled in by mermaid-text."

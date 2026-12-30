@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 Igor Santos
+# SPDX-License-Identifier: Apache-2.0
+#
+# Release workflow for a LIBRARY crate. The maintainer pushes a signed
+# annotated tag `vX.Y.Z`. The tag ruleset refuses it until release-gate passed
+# on the commit. This workflow checks that the tag matches
+# Cargo.toml, creates the GitHub release with generated notes, attaches a
+# source archive plus SHA256SUMS (no binaries are built) and attests the
+# provenance of both.
+
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the release
+      id-token: write # signs the attestation
+      attestations: write # stores the attestation
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: block
+          allowed-endpoints: >
+            api.github.com:443
+            fulcio.githubapp.com:443
+            fulcio.sigstore.dev:443
+            github.com:443
+            objects.githubusercontent.com:443
+            rekor.sigstore.dev:443
+            timestamp.githubapp.com:443
+            tuf-repo-cdn.sigstore.dev:443
+            tuf-repo.github.com:443
+            uploads.github.com:443
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tag and Cargo.toml must agree
+        id: check
+        run: |
+          set -euo pipefail
+          tag_version="${GITHUB_REF_NAME#v}"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          echo "tag:        ${GITHUB_REF_NAME} (version $tag_version)"
+          echo "Cargo.toml: $cargo_version"
+          if [ "$tag_version" != "$cargo_version" ]; then
+            echo "::error::version mismatch: tag=$tag_version Cargo.toml=$cargo_version. Both must agree before publishing." >&2
+            exit 1
+          fi
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+
+      - name: Build the source archive and SHA256SUMS
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="${REPO_NAME}-${VERSION}/" \
+            -o "dist/${REPO_NAME}-${VERSION}-source.tar.gz" "${GITHUB_REF_NAME}"
+          (cd dist && shasum -a 256 "${REPO_NAME}-${VERSION}-source.tar.gz" > SHA256SUMS && shasum -a 256 -c SHA256SUMS && cat SHA256SUMS)
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} exists. Uploading the assets to it."
+            gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" dist/* \
+              --verify-tag --title "${GITHUB_REF_NAME}" --generate-notes
+          fi
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
