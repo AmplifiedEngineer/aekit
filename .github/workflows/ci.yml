@@ -161,10 +161,11 @@ jobs:
 
   # Both gates need always(): a failed job would skip them, and GitHub counts a skipped check as
   # passed.
+  # test is left out so a merge never waits for a macOS runner. release-gate still needs it.
   pr-gate:
     name: pr-gate
     if: always()
-    needs: [changes, fmt, deny, zizmor, features, test]
+    needs: [changes, fmt, deny, zizmor, features]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
