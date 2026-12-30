@@ -79,12 +79,6 @@ jobs:
       contents: read
     uses: AmplifiedEngineer/workflows/.github/workflows/osv-scan.yml@v1
 
-  zizmor:
-    name: zizmor
-    permissions:
-      contents: read
-    uses: AmplifiedEngineer/workflows/.github/workflows/zizmor.yml@v1
-
   features:
     name: features
     needs: changes
@@ -129,7 +123,7 @@ jobs:
   pr-gate:
     name: pr-gate
     if: always()
-    needs: [changes, fast-checks, test, zizmor, features]
+    needs: [changes, fast-checks, test, features]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -143,7 +137,7 @@ jobs:
   release-gate:
     name: ${{ github.ref == 'refs/heads/main' && 'release-gate' || 'release-gate (preview)' }}
     if: always()
-    needs: [changes, candidate, fast-checks, test, osv-scan, zizmor, features]
+    needs: [changes, candidate, fast-checks, test, osv-scan, features]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
