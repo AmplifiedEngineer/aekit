@@ -11,6 +11,7 @@ use ratatui::Frame;
 use super::hints::KeyHints;
 use super::panel::{boxed, fg};
 use crate::theme::{Ink, Palette};
+use crate::tui::color::{faded, DEFAULT_FADE};
 use crate::tui::PaletteExt;
 
 const PAD: u16 = 2;
@@ -30,13 +31,18 @@ pub struct Window<'a> {
     width: u16,
     height: u16,
     keys: &'a [(&'a str, &'a str)],
+    fade: u8,
 }
 
 impl<'a> Window<'a> {
     /// The columns a window takes besides its content: border and padding.
     pub const COLUMNS: u16 = 2 + 2 * PAD;
 
-    /// A window titled `title`, with no content size and no keys yet.
+    /// How far the screen behind a window fades by default, in percent.
+    pub const FADE: u8 = DEFAULT_FADE;
+
+    /// A window titled `title`, with no content size and no keys yet, over a
+    /// screen faded by [`Self::FADE`].
     pub const fn new(title: &'a str) -> Self {
         Self {
             title,
@@ -44,6 +50,7 @@ impl<'a> Window<'a> {
             width: 0,
             height: 0,
             keys: &[],
+            fade: Self::FADE,
         }
     }
 
@@ -70,6 +77,15 @@ impl<'a> Window<'a> {
         self
     }
 
+    /// How far the screen behind fades into the ground, in percent: 0 leaves it
+    /// as it is, 100 or more hides it. Without RGB colors there is nothing to
+    /// blend, so any other value than 0 gives the same fade.
+    #[must_use]
+    pub const fn fade(mut self, percent: u8) -> Self {
+        self.fade = percent;
+        self
+    }
+
     /// The rows of content a window of `height` rows shows on `area`.
     pub const fn rows(area: Rect, height: u16) -> u16 {
         let room = area.height.saturating_sub(FRAME_ROWS + MARGIN);
@@ -80,10 +96,12 @@ impl<'a> Window<'a> {
         }
     }
 
-    /// Fades the screen, opens the window in the middle of `area` and returns
-    /// the place of its content.
+    /// Fades the screen unless [`Self::fade`] is 0, opens the window in the
+    /// middle of `area` and returns the place of its content.
     pub fn open(&self, screen: &mut Frame, area: Rect, pal: &Palette) -> Rect {
-        fade(screen, area, pal);
+        if self.fade > 0 {
+            fade(screen, area, pal, self.fade);
+        }
         let ink = self.ink.unwrap_or(pal.hi);
         let rows = Self::rows(area, self.height);
         let roomy = rows + FRAME_ROWS + AIR + MARGIN <= area.height;
@@ -117,7 +135,7 @@ impl<'a> Window<'a> {
 
 /// Fades everything on `area`, so the window over it is the one thing to read.
 /// Without color the text is drawn dim instead.
-fn fade(screen: &mut Frame, area: Rect, pal: &Palette) {
+fn fade(screen: &mut Frame, area: Rect, pal: &Palette, percent: u8) {
     let buf = screen.buffer_mut();
     for at in area.positions() {
         let cell = &mut buf[at];
@@ -126,11 +144,11 @@ fn fade(screen: &mut Frame, area: Rect, pal: &Palette) {
             continue;
         }
         cell.modifier = Modifier::empty();
-        cell.fg = pal.behind(cell.fg);
+        cell.fg = faded(pal, cell.fg, percent);
         // A fill cannot blend into a ground the terminal picks, so it goes.
         let ground = pal.color(pal.bg);
         cell.bg = match (cell.bg, ground) {
-            (filled @ Color::Rgb(..), Color::Rgb(..)) => pal.behind(filled),
+            (filled @ Color::Rgb(..), Color::Rgb(..)) => faded(pal, filled, percent),
             _ => ground,
         };
     }
@@ -224,6 +242,53 @@ mod tests {
         assert_eq!(buf[(0, 0)].bg, pal.behind(Color::Rgb(100, 100, 100)));
         assert_eq!(buf[(0, 0)].modifier, Modifier::empty());
         assert_eq!(buf[(0, 0)].symbol(), "x");
+    }
+
+    #[test]
+    fn given_a_fade_when_opened_then_the_screen_behind_blends_by_that_much() {
+        // (percent, text behind, fill behind)
+        let (text, fill) = (Color::Rgb(200, 200, 200), Color::Rgb(100, 100, 100));
+        let pal = Theme::Standard.palette(ColorDepth::True);
+        let ground = pal.color(pal.bg);
+        let cases = [
+            (0, text, fill),
+            (Window::FADE, pal.behind(text), pal.behind(fill)),
+            (100, ground, ground),
+            (u8::MAX, ground, ground),
+        ];
+        for (percent, want_text, want_fill) in cases {
+            // Arrange
+            let window = Window::new("Reset").size(10, 3).keys(KEYS).fade(percent);
+
+            // Act
+            let (_, buf) = open(&pal, &window, 30, 12);
+
+            // Assert
+            assert_eq!(buf[(0, 0)].fg, want_text, "{percent}%");
+            assert_eq!(buf[(0, 0)].bg, want_fill, "{percent}%");
+        }
+    }
+
+    #[test]
+    fn given_no_fade_when_opened_then_the_screen_behind_keeps_its_style_on_every_palette() {
+        for (theme, depth) in [
+            (Theme::Standard, ColorDepth::True),
+            (Theme::Standard, ColorDepth::Ansi16),
+            (Theme::Mono, ColorDepth::True),
+        ] {
+            // Arrange
+            let pal = theme.palette(depth);
+            let window = Window::new("Reset").size(10, 3).keys(KEYS).fade(0);
+
+            // Act
+            let (_, buf) = open(&pal, &window, 30, 12);
+
+            // Assert
+            assert_eq!(buf[(0, 0)].fg, Color::Rgb(200, 200, 200), "{theme:?}");
+            assert_eq!(buf[(0, 0)].bg, Color::Rgb(100, 100, 100), "{theme:?}");
+            assert_eq!(buf[(0, 0)].modifier, Modifier::BOLD, "{theme:?}");
+            assert_eq!(buf[(12, 5)].bg, pal.color(pal.surface), "{theme:?}");
+        }
     }
 
     #[test]

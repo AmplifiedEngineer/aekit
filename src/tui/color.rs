@@ -7,8 +7,9 @@ use ratatui::style::Color;
 
 use crate::theme::{Ansi, ColorDepth, Ink, Palette, Rgb};
 
-/// How far the screen behind a window fades into the ground, from 0 to 1.
-const FADE: f64 = 0.7;
+/// How far the screen behind a window fades into the ground by default, in
+/// percent.
+pub(crate) const DEFAULT_FADE: u8 = 70;
 
 impl From<Ansi> for Color {
     fn from(ansi: Ansi) -> Color {
@@ -104,6 +105,21 @@ impl RgbExt for Rgb {
     }
 }
 
+/// `color` blended `percent` of the way into the ground, or the secondary color
+/// where the terminal picks one of the two.
+pub(crate) fn faded(pal: &Palette, color: Color, percent: u8) -> Color {
+    match (color, pal.color(pal.bg)) {
+        (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) => {
+            let share = f64::from(percent.min(100)) / 100.0;
+            let mix = |from: u8, to: u8| {
+                (f64::from(from) + (f64::from(to) - f64::from(from)) * share).round() as u8
+            };
+            Color::Rgb(mix(r, br), mix(g, bg), mix(b, bb))
+        }
+        _ => pal.color(pal.inactive),
+    }
+}
+
 /// A palette's roles as ratatui colors.
 pub trait PaletteExt {
     /// `color` faded most of the way into the ground, for what lies behind a
@@ -117,15 +133,7 @@ pub trait PaletteExt {
 
 impl PaletteExt for Palette {
     fn behind(&self, color: Color) -> Color {
-        match (color, self.color(self.bg)) {
-            (Color::Rgb(r, g, b), Color::Rgb(br, bg, bb)) => {
-                let mix = |from: u8, to: u8| {
-                    (f64::from(from) + (f64::from(to) - f64::from(from)) * FADE).round() as u8
-                };
-                Color::Rgb(mix(r, br), mix(g, bg), mix(b, bb))
-            }
-            _ => self.color(self.inactive),
-        }
+        faded(self, color, DEFAULT_FADE)
     }
 
     fn color(&self, ink: Ink) -> Color {
