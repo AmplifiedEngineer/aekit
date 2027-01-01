@@ -29,6 +29,7 @@ crossterm = ["tui", "ratatui/crossterm"]
 markdown = ["tui", "dep:pulldown-cmark"]
 mermaid = ["markdown", "dep:mermaid-text"]
 images = ["tui", "dep:ratatui-image", "dep:image", "dep:base64"]
+clipboard = ["dep:base64"]
 
 [dev-dependencies]
 tempfile = "3"
