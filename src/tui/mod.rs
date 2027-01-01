@@ -12,6 +12,8 @@ pub mod images;
 pub mod keys;
 #[cfg(feature = "markdown")]
 pub mod markdown;
+#[cfg(feature = "crossterm")]
+pub mod terminal;
 pub mod widgets;
 
 pub use color::{PaletteExt, RgbExt};
