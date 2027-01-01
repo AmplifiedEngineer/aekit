@@ -6,7 +6,8 @@
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
-use crate::highlight::{printable, Highlighter, Kind, Piece};
+use crate::highlight::{Highlighter, Kind, Piece};
+use crate::text::printable;
 
 mod style;
 mod table;

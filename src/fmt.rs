@@ -74,17 +74,20 @@ pub fn signed_percent(percent: Option<f64>, grew: bool) -> String {
     }
 }
 
-/// Cuts `text` to `width` characters, ending with `~` when it was cut.
-pub fn fit(text: &str, width: usize) -> String {
-    if text.chars().count() <= width {
-        return text.to_string();
+pub use crate::text::fit;
+
+const SECONDS_PER_MINUTE: u64 = 60;
+const SECONDS_PER_HOUR: u64 = 60 * SECONDS_PER_MINUTE;
+const SECONDS_PER_DAY: u64 = 24 * SECONDS_PER_HOUR;
+
+/// How long ago something was, in the largest unit that fits, as `5m ago`.
+pub fn age(elapsed: std::time::Duration) -> String {
+    match elapsed.as_secs() {
+        s if s >= SECONDS_PER_DAY => format!("{}d ago", s / SECONDS_PER_DAY),
+        s if s >= SECONDS_PER_HOUR => format!("{}h ago", s / SECONDS_PER_HOUR),
+        s if s >= SECONDS_PER_MINUTE => format!("{}m ago", s / SECONDS_PER_MINUTE),
+        _ => "just now".to_string(),
     }
-    let keep = width.saturating_sub(1);
-    let mut out: String = text.chars().take(keep).collect();
-    if width > 0 {
-        out.push('~');
-    }
-    out
 }
 
 #[cfg(test)]
@@ -202,6 +205,26 @@ mod tests {
 
             // Assert
             assert_eq!(text, want, "{ms}");
+        }
+    }
+
+    #[test]
+    fn given_an_elapsed_time_when_formatted_then_the_largest_whole_unit_shows() {
+        let cases = [
+            (0, "just now"),
+            (59, "just now"),
+            (60, "1m ago"),
+            (3_599, "59m ago"),
+            (3_600, "1h ago"),
+            (86_399, "23h ago"),
+            (172_800, "2d ago"),
+        ];
+        for (seconds, want) in cases {
+            // Act
+            let text = age(std::time::Duration::from_secs(seconds));
+
+            // Assert
+            assert_eq!(text, want, "{seconds}");
         }
     }
 }
