@@ -3,7 +3,7 @@
 aekit is the UI library for the AE terminal tools. It holds the color roles and themes they share, the ratatui widgets they draw with, the charts, the Markdown renderer and the inline image cache, so each tool looks and behaves the same.
 
 ```toml
-aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.3.0" }
+aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.4.0" }
 ```
 
 ## Features
