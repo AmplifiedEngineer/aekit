@@ -7,7 +7,8 @@
 use ratatui::text::Span;
 
 use super::Row;
-use crate::highlight::{printable, Kind, Piece};
+use crate::highlight::{Kind, Piece};
+use crate::text::printable;
 
 pub(super) fn width_of(text: &str) -> usize {
     Span::raw(text).width()

@@ -5,24 +5,7 @@
 //! changed lines of a diff. It reads one line at a time and is no parser, so an
 //! unusual construct stays plain.
 
-const TAB: &str = "    ";
-/// Bidirectional format characters, which can reorder the text around them.
-const BIDI: [char; 12] = [
-    '\u{61c}', '\u{200e}', '\u{200f}', '\u{202a}', '\u{202b}', '\u{202c}', '\u{202d}', '\u{202e}',
-    '\u{2066}', '\u{2067}', '\u{2068}', '\u{2069}',
-];
-
-/// `text` with each tab as four spaces, and without control characters
-/// (category Cc, escape sequences included) and without the bidirectional
-/// format characters U+061C, U+200E, U+200F, U+202A to U+202E and U+2066 to
-/// U+2069. A transcript may hold the raw output of a program, and none of
-/// these may reach the terminal.
-pub(crate) fn printable(text: &str) -> String {
-    text.replace('\t', TAB)
-        .chars()
-        .filter(|c| !c.is_control() && !BIDI.contains(c))
-        .collect()
-}
+use crate::text::printable;
 
 /// What a piece of text is, which decides how it is drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
