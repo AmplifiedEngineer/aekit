@@ -72,6 +72,9 @@ jobs:
     with:
       # Every OS and CPU runs on main only, so no pull request waits for macOS or Windows.
       candidate: ${{ github.ref == 'refs/heads/main' && needs.candidate.outputs.candidate == 'true' }}
+      # This repo ships no Windows build and no arm64 Linux build.
+      windows: false
+      arm: false
 
   osv-scan:
     name: osv-scan
