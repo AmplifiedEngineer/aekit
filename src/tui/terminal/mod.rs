@@ -192,6 +192,7 @@ pub struct AnsiMode<W: Write, R: RawMode> {
     /// stack, so it goes out once per push, from whichever restore comes first.
     key_flags: Arc<AtomicBool>,
     mouse: bool,
+    exit: &'static str,
 }
 
 impl<W: Write, R: RawMode> AnsiMode<W, R> {
@@ -208,6 +209,7 @@ impl<W: Write, R: RawMode> AnsiMode<W, R> {
             raw,
             key_flags,
             mouse: false,
+            exit: "",
         }
     }
 
@@ -215,6 +217,14 @@ impl<W: Write, R: RawMode> AnsiMode<W, R> {
     #[must_use]
     pub fn with_mouse(mut self, mouse: bool) -> Self {
         self.mouse = mouse;
+        self
+    }
+
+    /// Writes `sequence` on the way out, to take back a mode the caller asked
+    /// for itself. A restore can come twice, so a repeat must do no harm.
+    #[must_use]
+    pub fn with_exit(mut self, sequence: &'static str) -> Self {
+        self.exit = sequence;
         self
     }
 
@@ -247,11 +257,16 @@ impl<W: Write, R: RawMode> TerminalMode for AnsiMode<W, R> {
     }
 
     fn leave(&mut self) -> io::Result<()> {
-        // Always attempt both steps so one failure cannot leave the terminal raw.
+        // Always attempt every step so one failure cannot leave the terminal raw.
         let keys = if self.key_flags.swap(false, Ordering::SeqCst) {
             execute!(self.out, PopKeyboardEnhancementFlags)
         } else {
             Ok(())
+        };
+        let exit = if self.exit.is_empty() {
+            Ok(())
+        } else {
+            execute!(self.out, Print(self.exit))
         };
         let screen = execute!(
             self.out,
@@ -262,7 +277,7 @@ impl<W: Write, R: RawMode> TerminalMode for AnsiMode<W, R> {
             LeaveAlternateScreen
         );
         let raw = self.raw.disable();
-        keys.and(screen).and(raw)
+        keys.and(exit).and(screen).and(raw)
     }
 }
 
@@ -449,6 +464,25 @@ mod tests {
         assert!(joined(&with).contains(ENABLE_MOUSE));
         assert!(joined(&without).contains(DISABLE_MOUSE));
         assert!(joined(&with).contains(DISABLE_MOUSE));
+    }
+
+    #[test]
+    fn the_exit_sequence_goes_out_before_the_screen_is_left_and_not_on_entry() {
+        // Arrange
+        const SEQUENCE: &str = "\x1b[>4;0m";
+        let log = Recording::default();
+        let mode = AnsiMode::new(RecordingWriter(log.clone()), RecordingRaw(log.clone()))
+            .with_exit(SEQUENCE);
+        let guard = TerminalGuard::new(mode).unwrap();
+        let entered = joined(&log);
+
+        // Act
+        guard.restore().unwrap();
+
+        // Assert
+        let written = joined(&log);
+        assert!(!entered.contains(SEQUENCE), "{entered:?}");
+        assert!(written.find(SEQUENCE).unwrap() < written.find(LEAVE_ALT_SCREEN).unwrap());
     }
 
     #[test]
