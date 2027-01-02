@@ -3,7 +3,7 @@
 aekit is the UI library for the AE terminal tools. It holds the color roles and themes they share, the ratatui widgets they draw with, the charts, the Markdown renderer and the inline image cache, so each tool looks and behaves the same.
 
 ```toml
-aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.5.0" }
+aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.6.0" }
 ```
 
 ## Features
@@ -60,7 +60,7 @@ Use `usage_ink` for a fill and `usage_text_ink` for a figure: a bright yellow re
   <img alt="Progress bars that turn from calm to alarming" src="docs/images/progress-light.svg">
 </picture>
 
-`Panel`, `KeyHints`, `Progress`, `Window` and `checklist` live in `aekit::tui::widgets`. With the `crossterm` feature it also has three that take keys: `Input`, a text field with several lines and recall, `Picker`, a list that narrows as the user types, and `DiffView`, a diff that scrolls and can be searched.
+`Panel`, `KeyHints`, `Progress`, `Window` and `checklist` live in `aekit::tui::widgets`. With the `crossterm` feature it also has three that take keys: `Input`, a text field with several lines and recall, `Picker`, a list that narrows as the user types (a `PickerRow` adds a colored state and a right-hand column), and `DiffView`, a diff that scrolls and can be searched.
 
 ```rust
 use aekit::tui::widgets::{Fill, KeyHints, Panel, Progress};

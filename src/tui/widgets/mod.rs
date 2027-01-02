@@ -25,6 +25,6 @@ pub use hints::KeyHints;
 pub use input::{Input, Stashed};
 pub use panel::{dim, Panel};
 #[cfg(feature = "crossterm")]
-pub use picker::{Picker, PickerAction};
+pub use picker::{Picker, PickerAction, PickerRow};
 pub use progress::{Fill, Progress};
 pub use window::Window;

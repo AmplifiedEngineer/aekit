@@ -18,7 +18,6 @@ use super::panel::fg;
 use crate::theme::Palette;
 
 const PROMPT: &str = "❯ ";
-const CONTINUATION: &str = "  ";
 /// How many earlier prompts Up can bring back.
 const MAX_HISTORY: usize = 100;
 /// The columns for text before the first draw tells the real width.
@@ -46,6 +45,7 @@ struct Row {
 /// adds a line, Up recalls an earlier entry, and the usual shell chords work.
 #[derive(Debug, Clone)]
 pub struct Input {
+    prompt: &'static str,
     placeholder: &'static str,
     text: String,
     /// Byte offset of the cursor, always on a character boundary.
@@ -62,6 +62,7 @@ pub struct Input {
 impl Default for Input {
     fn default() -> Self {
         Self {
+            prompt: PROMPT,
             placeholder: "",
             text: String::new(),
             cursor: 0,
@@ -81,6 +82,13 @@ impl Input {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The mark before the first row. Later rows line up under the text.
+    #[must_use]
+    pub const fn prompt(mut self, mark: &'static str) -> Self {
+        self.prompt = mark;
+        self
     }
 
     /// What an empty field shows, where there is room.
@@ -135,6 +143,9 @@ impl Input {
         }
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         let alt = key.modifiers.contains(KeyModifiers::ALT);
+        if key.modifiers.contains(KeyModifiers::SUPER) {
+            return None;
+        }
         match key.code {
             KeyCode::Enter if alt || key.modifiers.contains(KeyModifiers::SHIFT) => {
                 self.insert("\n");
@@ -163,10 +174,12 @@ impl Input {
     fn control(&mut self, ch: char) {
         match ch {
             'a' => self.cursor = self.row_bounds().0,
+            'e' => self.cursor = self.row_bounds().1,
             'b' => self.cursor = self.previous_boundary(),
             'f' => self.cursor = self.next_boundary(),
             'w' => self.delete_word_back(),
             'u' => self.delete_to_line_start(),
+            'k' => self.delete_to_line_end(),
             _ => {}
         }
     }
@@ -277,6 +290,13 @@ impl Input {
         let start = self.line_start();
         self.text.replace_range(start..self.cursor, "");
         self.cursor = start;
+        self.recall = None;
+    }
+
+    fn delete_to_line_end(&mut self) {
+        let rest = &self.text[self.cursor..];
+        let end = self.cursor + rest.find('\n').unwrap_or(rest.len());
+        self.text.replace_range(self.cursor..end, "");
         self.recall = None;
     }
 
@@ -425,7 +445,7 @@ impl Input {
     /// How many rows the prompt wants in `width` columns, up to [`Self::MAX_ROWS`].
     #[must_use]
     pub fn rows(&self, width: u16) -> u16 {
-        let room = usize::from(width).saturating_sub(PROMPT.width());
+        let room = usize::from(width).saturating_sub(self.prompt.width());
         self.room.set(room.max(1));
         let wanted =
             u16::try_from(self.layout(Self::text_columns(room)).len()).unwrap_or(Self::MAX_ROWS);
@@ -435,19 +455,20 @@ impl Input {
     /// Draws the prompt, scrolled so the cursor row shows, and puts the
     /// terminal cursor on the cursor when `focused`.
     pub fn render(&self, frame: &mut Frame, area: Rect, pal: &Palette, focused: bool) {
-        let room = usize::from(area.width).saturating_sub(PROMPT.width());
+        let room = usize::from(area.width).saturating_sub(self.prompt.width());
         self.room.set(room.max(1));
         let rows = self.layout(Self::text_columns(room));
         let cursor_row = self.cursor_row(&rows);
         let height = usize::from(area.height).max(1);
         let first = (cursor_row + 1).saturating_sub(height);
+        let indent = " ".repeat(self.prompt.width());
         let lines: Vec<Line> = rows
             .iter()
             .enumerate()
             .skip(first)
             .take(height)
             .map(|(at, row)| {
-                let prefix = if at == 0 { PROMPT } else { CONTINUATION };
+                let prefix = if at == 0 { self.prompt } else { &indent };
                 let text = if self.text.is_empty() && room > self.placeholder.width() {
                     Span::styled(self.placeholder, fg(pal, pal.inactive))
                 } else {
@@ -460,7 +481,7 @@ impl Input {
         frame.render_widget(Paragraph::new(lines), area);
         if focused && area.width > 0 && area.height > 0 {
             let column = self.text[rows[cursor_row].start..self.cursor].width();
-            let x = area.x + u16::try_from(PROMPT.width() + column).unwrap_or(u16::MAX);
+            let x = area.x + u16::try_from(self.prompt.width() + column).unwrap_or(u16::MAX);
             let y = area.y + u16::try_from(cursor_row - first).unwrap_or(0);
             frame.set_cursor_position(Position::new(
                 x.min(area.x + area.width - 1),
@@ -590,6 +611,54 @@ mod tests {
         // Assert
         assert_eq!(after_one, "a");
         assert_eq!(input.text(), "");
+    }
+
+    #[test]
+    fn control_e_goes_to_the_end_of_the_line_and_control_k_deletes_up_to_it() {
+        // Arrange
+        let mut input = Input::new();
+        input.insert("one two\nthree");
+        input.handle_key(press(KeyCode::Up));
+        input.handle_key(with(KeyCode::Char('a'), KeyModifiers::CONTROL));
+
+        // Act
+        input.handle_key(with(KeyCode::Char('e'), KeyModifiers::CONTROL));
+        input.handle_key(press(KeyCode::Char('!')));
+        let at_end = input.text().to_owned();
+        for _ in 0..5 {
+            input.handle_key(press(KeyCode::Left));
+        }
+        input.handle_key(with(KeyCode::Char('k'), KeyModifiers::CONTROL));
+
+        // Assert
+        assert_eq!(at_end, "one two!\nthree");
+        assert_eq!(input.text(), "one\nthree");
+    }
+
+    #[test]
+    fn a_chord_with_command_types_nothing() {
+        // Arrange
+        let mut input = Input::new();
+
+        // Act
+        input.handle_key(with(KeyCode::Char('v'), KeyModifiers::SUPER));
+
+        // Assert
+        assert_eq!(input.text(), "");
+    }
+
+    #[test]
+    fn a_longer_prompt_mark_pushes_every_row_and_the_cursor() {
+        // Arrange
+        let mut input = Input::new().prompt("you> ");
+        input.insert("a\nb");
+
+        // Act
+        let shown = draw(&input, 8, 2);
+
+        // Assert
+        assert_eq!(shown, "you> a  \n     b  ");
+        assert_eq!(cursor_after_drawing(&input, 8, 2), (6, 1));
     }
 
     #[test]

@@ -5,7 +5,7 @@
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::Rect;
-use ratatui::style::Modifier;
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use ratatui::Frame;
@@ -13,11 +13,12 @@ use ratatui::Frame;
 use super::panel::fg;
 use super::Window;
 use crate::text::{columns, fit, printable};
-use crate::theme::Palette;
+use crate::theme::{Ink, Palette};
+use crate::tui::PaletteExt;
 
-const FILTER_LABEL: &str = "filter: ";
-/// Rows above the list: the filter line.
-const FILTER_ROWS: u16 = 1;
+const FILTER_MARK: &str = "\u{203a} ";
+/// Rows above the list: the filter and a blank one.
+const FILTER_ROWS: u16 = 2;
 const PAGE_ROWS: usize = 5;
 const DEFAULT_WIDTH: u16 = 100;
 
@@ -32,10 +33,71 @@ pub enum PickerAction<'a, T> {
     Chosen(&'a T),
 }
 
+/// What a [`Picker`] shows for one item: a colored lead, the text, and a quiet
+/// tail at the right edge.
+#[derive(Debug, Clone)]
+pub struct PickerRow {
+    lead: Option<(String, Ink)>,
+    text: String,
+    tail: String,
+}
+
+impl PickerRow {
+    /// A row that shows `text`, which is cut where there is no room.
+    #[must_use]
+    pub fn new(text: &str) -> Self {
+        Self {
+            lead: None,
+            text: printable(text),
+            tail: String::new(),
+        }
+    }
+
+    /// Puts `text` in `ink` before the row, such as a state.
+    #[must_use]
+    pub fn lead(mut self, text: &str, ink: Ink) -> Self {
+        self.lead = Some((printable(text), ink));
+        self
+    }
+
+    /// Puts `text` at the right edge. Give every row a tail of one width, and
+    /// the columns line up.
+    #[must_use]
+    pub fn tail(mut self, text: &str) -> Self {
+        self.tail = printable(text);
+        self
+    }
+
+    fn line(&self, width: usize, pal: &Palette) -> Line<'static> {
+        let (lead, ink) = self
+            .lead
+            .as_ref()
+            .map_or(("", pal.fg), |(text, ink)| (text, *ink));
+        let lead = fit(lead, width);
+        let tail = fit(&self.tail, width - columns(&lead));
+        let room = width - columns(&lead) - columns(&tail);
+        let text = fit(&self.text, room);
+        let gap = " ".repeat(room.saturating_sub(columns(&text)));
+        Line::from(vec![
+            Span::styled(lead, fg(pal, ink)),
+            Span::styled(text, fg(pal, pal.title)),
+            Span::styled(gap + &tail, fg(pal, pal.inactive)),
+        ])
+    }
+}
+
+/// The row the user is on. Without color it is reversed.
+fn chosen(pal: &Palette) -> Style {
+    if pal.mono {
+        return Modifier::REVERSED.into();
+    }
+    fg(pal, pal.sel_fg).bg(pal.color(pal.sel_bg))
+}
+
 #[derive(Debug, Clone)]
 struct Row<T> {
     value: T,
-    text: String,
+    shown: PickerRow,
     /// Lower case text the filter looks in.
     haystack: String,
 }
@@ -47,6 +109,7 @@ pub struct Picker<'a, T> {
     title: &'a str,
     keys: &'a [(&'a str, &'a str)],
     empty: &'a str,
+    hint: &'a str,
     width: u16,
     rows: Vec<Row<T>>,
     filter: String,
@@ -61,6 +124,7 @@ impl<'a, T> Picker<'a, T> {
             title,
             keys: &[("Enter", "choose"), ("Esc", "close")],
             empty: "nothing matches",
+            hint: "Type to filter",
             width: DEFAULT_WIDTH,
             rows: Vec::new(),
             filter: String::new(),
@@ -82,6 +146,13 @@ impl<'a, T> Picker<'a, T> {
         self
     }
 
+    /// What shows in place of the filter until the user types.
+    #[must_use]
+    pub const fn hint(mut self, text: &'a str) -> Self {
+        self.hint = text;
+        self
+    }
+
     /// The columns of the list, less where the screen is smaller.
     #[must_use]
     pub const fn width(mut self, columns: u16) -> Self {
@@ -90,14 +161,20 @@ impl<'a, T> Picker<'a, T> {
     }
 
     /// Adds `value`, shown as `text`. The filter looks in `text` and in `more`,
-    /// which holds words that are not shown.
+    /// which holds other words to find it by.
     #[must_use]
-    pub fn item(mut self, value: T, text: &str, more: &str) -> Self {
-        let text = printable(text);
-        let haystack = format!("{text} {more}").to_lowercase();
+    pub fn item(self, value: T, text: &str, more: &str) -> Self {
+        self.row(value, PickerRow::new(text), more)
+    }
+
+    /// Adds `value`, shown as `row`. The filter looks in the text of the row and
+    /// in `more`, which holds other words to find it by.
+    #[must_use]
+    pub fn row(mut self, value: T, row: PickerRow, more: &str) -> Self {
+        let haystack = format!("{} {more}", row.text).to_lowercase();
         self.rows.push(Row {
             value,
-            text,
+            shown: row,
             haystack,
         });
         self
@@ -170,20 +247,24 @@ impl<'a, T> Picker<'a, T> {
         let room = usize::from(area.height.saturating_sub(FILTER_ROWS)).max(1);
         let width = usize::from(area.width);
         let first = (self.selected + 1).saturating_sub(room);
-        let mut lines = vec![Line::from(vec![
-            Span::styled(FILTER_LABEL, fg(pal, pal.inactive)),
-            Span::raw(printable(&self.filter)),
-        ])];
+        let filter = if self.filter.is_empty() {
+            Span::styled(self.hint, fg(pal, pal.inactive))
+        } else {
+            Span::styled(printable(&self.filter), fg(pal, pal.title))
+        };
+        let mut lines = vec![
+            Line::from(vec![Span::styled(FILTER_MARK, fg(pal, pal.hi)), filter]),
+            Line::default(),
+        ];
         if visible.is_empty() {
             lines.push(Line::styled(self.empty, fg(pal, pal.inactive)));
         }
         for (at, row) in visible.iter().enumerate().skip(first).take(room) {
-            let text = fit(&row.text, width);
+            let line = row.shown.line(width, pal);
             lines.push(if at == self.selected {
-                let pad = " ".repeat(width.saturating_sub(columns(&text)));
-                Line::from(format!("{text}{pad}")).style(Modifier::REVERSED)
+                line.style(chosen(pal))
             } else {
-                Line::from(text)
+                line
             });
         }
         frame.render_widget(Paragraph::new(lines), area);
@@ -288,7 +369,7 @@ mod tests {
         let shown = screen(60, 14, |frame| picker.render(frame, frame.area(), &pal()));
 
         // Assert
-        assert!(shown.contains("filter: zzz"), "{shown}");
+        assert!(shown.contains("\u{203a} zzz"), "{shown}");
         assert!(shown.contains("no luck"), "{shown}");
         press(&mut picker, KeyCode::Enter);
         press(&mut picker, KeyCode::Down);
@@ -311,6 +392,60 @@ mod tests {
     }
 
     #[test]
+    fn the_hint_shows_until_the_user_types() {
+        // Arrange
+        let mut picker = picker().hint("Find it");
+        let shown = |picker: &Picker<usize>| {
+            screen(60, 14, |frame| picker.render(frame, frame.area(), &pal()))
+        };
+
+        // Act
+        let before = shown(&picker);
+        type_text(&mut picker, "one");
+        let after = shown(&picker);
+
+        // Assert
+        assert!(before.contains("\u{203a} Find it"), "{before}");
+        assert!(!after.contains("Find it"), "{after}");
+    }
+
+    #[test]
+    fn a_row_keeps_its_lead_and_tail_and_cuts_the_text_between_them() {
+        // Arrange
+        let pal = pal();
+        let row = PickerRow::new("a long title")
+            .lead("! wait  ", pal.warn)
+            .tail("  2m ago");
+
+        for (width, want) in [
+            (30, "! wait  a long title    2m ago"),
+            (24, "! wait  a long ~  2m ago"),
+            (16, "! wait    2m ago"),
+            (10, "! wait   ~"),
+            (0, ""),
+        ] {
+            // Act
+            let line = row.line(width, &pal);
+
+            // Assert
+            assert_eq!(line.to_string(), want, "{width}");
+            assert_eq!(line.spans[0].style, fg(&pal, pal.warn));
+        }
+    }
+
+    #[test]
+    fn the_row_the_user_is_on_is_reversed_only_without_color() {
+        for (theme, want) in [(Theme::Standard, false), (Theme::Mono, true)] {
+            // Act
+            let style = chosen(&theme.palette(ColorDepth::True));
+
+            // Assert
+            assert_eq!(style.add_modifier.contains(Modifier::REVERSED), want);
+            assert_eq!(style.bg.is_some(), !want);
+        }
+    }
+
+    #[test]
     fn a_tiny_screen_and_hostile_text_are_safe() {
         // Arrange
         let picker = picker().item(9, "x\u{1b}[2J\ny", "");
@@ -323,6 +458,6 @@ mod tests {
         }
 
         // Assert
-        assert_eq!(picker.rows[4].text, "x[2Jy");
+        assert_eq!(picker.rows[4].shown.text, "x[2Jy");
     }
 }
