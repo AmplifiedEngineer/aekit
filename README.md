@@ -15,8 +15,9 @@ aekit = { git = "https://github.com/AmplifiedEngineer/aekit", tag = "v0.4.0" }
 | `markdown` | `aekit::tui::markdown`, Markdown cut into styled rows. Implies `tui`. | no |
 | `mermaid` | Mermaid fences in Markdown drawn as text charts. Implies `markdown`. | no |
 | `images` | `aekit::tui::images`, a picker and a cache for inline images. Implies `tui`. | no |
+| `clipboard` | `aekit::clipboard`, which copies text locally, over SSH and in tmux. | no |
 
-The neutral modules `theme`, `a11y`, `highlight`, `fmt` and `mailbox` need no feature and never depend on ratatui. With `--no-default-features` the crate pulls no ratatui at all.
+The neutral modules need no feature and never depend on ratatui: `theme`, `a11y`, `highlight`, `fmt`, `mailbox`, `text`, `selection`, `notify`, `pace`, `type_ahead`, and on Unix `completion` and `paste`. With `--no-default-features` the crate pulls no ratatui at all.
 
 `aekit::tui::ratatui` is a re-export of ratatui, so a tool can use it without pinning its own version.
 
@@ -59,7 +60,7 @@ Use `usage_ink` for a fill and `usage_text_ink` for a figure: a bright yellow re
   <img alt="Progress bars that turn from calm to alarming" src="docs/images/progress-light.svg">
 </picture>
 
-`Panel`, `KeyHints`, `Progress` and `Window` live in `aekit::tui::widgets`.
+`Panel`, `KeyHints`, `Progress`, `Window` and `checklist` live in `aekit::tui::widgets`. With the `crossterm` feature it also has three that take keys: `Input`, a text field with several lines and recall, `Picker`, a list that narrows as the user types, and `DiffView`, a diff that scrolls and can be searched.
 
 ```rust
 use aekit::tui::widgets::{Fill, KeyHints, Panel, Progress};
@@ -68,6 +69,22 @@ let block = Panel::new("Usage").focused(true).block(&palette, area);
 let bar = Progress::new(0.62).width(40).fill(Fill::ByLevel).line(&palette);
 let hints = KeyHints::new(&[("q", "quit")]).line(&palette);
 ```
+
+```rust
+use aekit::tui::widgets::{Picker, PickerAction};
+
+let mut picker = Picker::new("Sessions").item(7, "fix the build", "main branch");
+picker.render(frame, frame.area(), &palette);
+if let PickerAction::Chosen(id) = picker.handle_key(key) {
+    resume(*id);
+}
+```
+
+## Terminal
+
+`aekit::tui::terminal` takes the terminal over and gives it back. `TerminalGuard` restores it on exit and on an error, `install_panic_hook` restores it before a panic prints, and `FrameWriter` sends each frame as one update.
+
+Run the UI through `run_until` and send it a message on `SIGHUP` and `SIGTERM`. crossterm 0.29 loops forever when its terminal closes, and `run_until` lets the process exit anyway.
 
 ## Charts
 

@@ -12,11 +12,13 @@ pub mod fmt;
 pub mod highlight;
 pub mod mailbox;
 pub mod notify;
+pub mod pace;
 #[cfg(unix)]
 pub mod paste;
 pub mod selection;
 pub mod text;
 pub mod theme;
+pub mod type_ahead;
 
 #[cfg(feature = "tui")]
 pub mod tui;
